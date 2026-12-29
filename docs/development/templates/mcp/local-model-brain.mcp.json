@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "aetherion-brain": {
+      "command": "node",
+      "args": ["apps/mcp/src/brain/main.ts"],
+      "env": {
+        "AETHERION_API_URL": "http://127.0.0.1:4000",
+        "AETHERION_BRAIN_SERVICE_KEY": "${AETHERION_BRAIN_SERVICE_KEY}"
+      }
+    }
+  }
+}

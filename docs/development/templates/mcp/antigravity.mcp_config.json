@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "example-readonly": { "command": "node", "args": ["path/to/reviewed-server.ts"], "env": {} }
+  }
+}
