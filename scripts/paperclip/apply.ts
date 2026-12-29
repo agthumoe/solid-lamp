@@ -78,13 +78,15 @@ for (const { company, files } of packages) {
   const matches = existing.filter(({ name }) => name === company.name);
   if (matches.length > 1) throw new Error(`more than one company is named ${company.name}`);
   // Created first, so the import below always targets a known company.
-  const target =
-    matches[0] ??
-    (await call('POST', '/companies', named, {
-      name: company.name,
-      description: company.description,
-      budgetMonthlyCents: 1, // stops everything at the first metered cent; subscriptions are $0
-    }));
+  const target = matches[0] ?? (await call('POST', '/companies', named, { name: company.name }));
+  // Before the import, so no agent exists without these limits.
+  await call('PATCH', `/companies/${target.id}`, z.unknown(), {
+    description: company.description,
+    // Refuses API keys and Google's paid credits, which are otherwise used when a quota runs out.
+    aiBillingPolicy: 'subscription_only',
+    // Second guard: stops everything at the first metered cent. Subscriptions count as $0.
+    budgetMonthlyCents: 1,
+  });
   const result = await call('POST', '/companies/import', imported, {
     source: { type: 'inline', files, expectedFileCount: Object.keys(files).length },
     include: { company: false, agents: true, projects: false, issues: false, skills: false },
@@ -98,5 +100,6 @@ for (const { company, files } of packages) {
   console.log(`${company.name}: ${result.agents.length} agents imported, all paused`);
   for (const { slug, action, reason } of result.agents)
     if (action === 'skipped') console.log(`  skipped ${slug}: ${reason ?? 'no reason given'}`);
-  for (const warning of result.warnings) console.log(`  warning: ${warning}`);
+  for (const warning of result.warnings)
+    if (!warning.endsWith('will be overwritten by import.')) console.log(`  warning: ${warning}`);
 }

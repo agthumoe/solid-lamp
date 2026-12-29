@@ -15,7 +15,7 @@ companies:
     data_classes: [public, approved-code, internal]
     agents:
       - slug: ceo
-        name: Chief Executive
+        name: CEO
         department: executive
         paperclip_role: ceo
         reports_to: null

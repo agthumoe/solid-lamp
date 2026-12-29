@@ -41,6 +41,7 @@ await test('every requested department exists', () => {
 await test('invalid organizations are refused', () => {
   assert.equal(company(() => undefined).success, true);
   const refused: [string, (agents: Record<string, unknown>[]) => void, string[]?][] = [
+    ['name that does not match the slug', (a) => Object.assign(a[1] ?? {}, { name: 'Other' })],
     ['two roots', (a) => Object.assign(a[1] ?? {}, { reports_to: null })],
     ['unknown manager', (a) => Object.assign(a[1] ?? {}, { reports_to: 'ghost' })],
     [
@@ -73,6 +74,15 @@ await test('coding agents are confined and cannot use API keys or permission byp
     }
 });
 
+await test('Gemini agents never run with blanket approval', () => {
+  for (const org of companies)
+    for (const agent of org.agents.filter(({ runtime }) => runtime === 'gemini'))
+      assert.equal(
+        adapterFor(agent, org, 'x', host).config.acpxPermissionMode,
+        'approve-paperclip',
+      );
+});
+
 await test('agents are rendered without timers, hiring rights or a usable paid budget', () => {
   for (const org of companies) {
     const files = renderCompany(root, org, host);
@@ -94,4 +104,16 @@ await test('the inference secret is referenced by file, never embedded', () => {
   const text = companies.map((org) => JSON.stringify(renderCompany(root, org, host))).join('');
   assert.match(text, /--env-file=\/srv\/private\/inference\.env/);
   assert.doesNotMatch(text, /AETHERION_INFERENCE_SECRET/);
+});
+
+await test("the package stays within Paperclip's small YAML parser", () => {
+  for (const org of companies) {
+    const yaml = renderCompany(root, org, host)['.paperclip.yaml'] ?? '';
+    // Every line is a key, a list item, or both; values are plain scalars or one-line JSON strings.
+    for (const line of yaml.trimEnd().split('\n'))
+      assert.match(
+        line,
+        /^ *(- )?([\w-]+:( |$))?("(\\.|[^"\\])*"|true|false|null|\d+|\[\]|\{\})?$/,
+      );
+  }
 });

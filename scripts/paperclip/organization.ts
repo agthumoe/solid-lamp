@@ -54,6 +54,9 @@ const companySchema = z
     if (company.agents.filter(({ reports_to }) => reports_to === null).length !== 1)
       problem('exactly one agent reports to nobody');
     for (const agent of company.agents) {
+      // Paperclip finds an existing agent by its name; a mismatch would import a duplicate.
+      if (agent.name.toLowerCase().replaceAll(' ', '-') !== agent.slug)
+        problem(`${agent.slug}: name must match the slug`);
       const seen = new Set<string>();
       for (let at: OrgAgent | undefined = agent; at?.reports_to; at = bySlug.get(at.reports_to)) {
         if (seen.has(at.slug)) {

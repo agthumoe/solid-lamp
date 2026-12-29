@@ -59,6 +59,7 @@ export function adapterFor(
       const tools = agent.access === 'write' ? [...READ_TOOLS, 'Edit', 'Write'] : READ_TOOLS;
       return {
         type: 'claude_local',
+        runner: 'legacy', // Paperclip's own runner rejects the confinement settings
         config: {
           ...confinement(host, ['api.anthropic.com']),
           model: 'claude-sonnet-5-6',
@@ -76,7 +77,7 @@ export function adapterFor(
     case 'codex':
       return {
         type: 'codex_local',
-        runner: 'legacy', // the native runner does not support the confinement settings
+        runner: 'legacy', // as above
         config: {
           ...confinement(host, ['chatgpt.com', 'auth.openai.com']),
           dangerouslyBypassApprovalsAndSandbox: false,
@@ -89,6 +90,7 @@ export function adapterFor(
         config: {
           provider: 'acpx',
           acpxAgent: 'antigravity',
+          acpxPermissionMode: 'approve-paperclip', // the default approves everything
           model: 'gemini-3.8-flash-high',
           cwd: host.workspace,
         },
@@ -96,8 +98,18 @@ export function adapterFor(
   }
 }
 
+// Paperclip's importer has its own small YAML parser: no aliases, folded text or single quotes.
+const simpleYaml = (value: unknown) =>
+  stringify(value, {
+    aliasDuplicateObjects: false,
+    defaultKeyType: 'PLAIN',
+    defaultStringType: 'QUOTE_DOUBLE',
+    doubleQuotedAsJSON: true,
+    lineWidth: 0,
+  });
+
 const markdown = (meta: Record<string, unknown>, body: string) =>
-  `---\n${stringify(meta)}---\n\n${body.trimEnd()}\n`;
+  `---\n${simpleYaml(meta)}---\n\n${body.trimEnd()}\n`;
 
 /** One Agent Companies package per company, as path → content. */
 export function renderCompany(
@@ -134,6 +146,6 @@ export function renderCompany(
       metadata: { department: agent.department, stage: agent.stage, source: agent.source },
     };
   }
-  files['.paperclip.yaml'] = stringify({ schema: 'paperclip/v1', agents: extension });
+  files['.paperclip.yaml'] = simpleYaml({ schema: 'paperclip/v1', agents: extension });
   return files;
 }
