@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import { createLogger, loadCatalog, loadModelsConfig, validateBindings } from '@aetherion/shared';
 
+import { loadClientDirectory } from './compat/client-directory.ts';
 import { composeInference } from './composition.ts';
 import { loadInferenceConfig } from './config.ts';
 import { buildServer } from './server.ts';
@@ -30,12 +31,29 @@ if (!bindings.ok) {
   process.exit(1);
 }
 
+const clients = await loadClientDirectory(
+  join(config.value.configDir, 'inference-clients.yaml'),
+  process.env,
+  config.value.secret,
+);
+if (!clients.ok) {
+  console.error(clients.error.message);
+  logger.error({ event: 'config.clients', outcome: 'failed', errorCode: clients.error.code });
+  process.exit(1);
+}
+
 const { service, readiness } = composeInference({
   models: models.value,
   ollamaUrl: config.value.ollamaUrl ?? models.value.ollama.base_url,
   logger,
 });
-const app = buildServer({ service, readiness, secret: config.value.secret, logger });
+const app = buildServer({
+  service,
+  readiness,
+  secret: config.value.secret,
+  logger,
+  compat: { clients: clients.value, models: () => models.value },
+});
 
 const shutdown = () => {
   logger.info({ event: 'process.shutdown', outcome: 'started' });

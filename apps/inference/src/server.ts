@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { INFERENCE_KEY_HEADER, RPC_PATHS } from '@aetherion/llm';
-import { createSecretCheck, type Logger } from '@aetherion/shared';
+import { createSecretCheck, type Logger, type ModelsConfig } from '@aetherion/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   hasZodFastifySchemaValidationErrors,
@@ -9,6 +9,9 @@ import {
   validatorCompiler,
 } from 'fastify-type-provider-zod';
 
+import type { ClientDirectory } from './compat/client-directory.ts';
+import { registerOllamaRoutes } from './compat/ollama-routes.ts';
+import { registerOpenAiRoutes } from './compat/openai-routes.ts';
 import type { InferenceService } from './gate/inference-service.ts';
 import { registerHealthRoutes, type ReadinessProbe } from './rpc/health-routes.ts';
 import { registerInferenceRoutes, sendError } from './rpc/inference-routes.ts';
@@ -19,6 +22,8 @@ export type ServerDeps = {
   readonly secret: string;
   readonly logger: Logger;
   readonly now?: () => number;
+  // Downstream platforms. Omitted or empty: the compatibility routes do not exist.
+  readonly compat?: { readonly clients: ClientDirectory; readonly models: () => ModelsConfig };
 };
 
 // Up to 8 base64 images per vision request; text-only requests are far smaller.
@@ -35,6 +40,8 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
 
   app.addHook('onRequest', async (request, reply) => {
     if (request.url === RPC_PATHS.live) return;
+    // Only compatibility routes carry this mark; they authenticate the client themselves.
+    if (request.routeOptions.config.auth === 'client') return;
     if (!authorized(request.headers[INFERENCE_KEY_HEADER]))
       return sendError(reply, 'UNAUTHENTICATED', 'missing or invalid inference key');
   });
@@ -68,5 +75,10 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
 
   registerHealthRoutes(app, deps.readiness);
   registerInferenceRoutes(app, deps.service, now);
+  if (deps.compat && deps.compat.clients.size > 0) {
+    const compat = { service: deps.service, now, ...deps.compat };
+    registerOllamaRoutes(app, compat);
+    registerOpenAiRoutes(app, compat);
+  }
   return app;
 };
