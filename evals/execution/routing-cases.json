@@ -1,0 +1,274 @@
+{
+  "cases": [
+    {
+      "name": "a rule handles categorization before any model",
+      "task": {
+        "type": "categorization",
+        "dataClass": "private"
+      },
+      "expect": {
+        "status": "selected",
+        "first": "rules"
+      }
+    },
+    {
+      "name": "routine work uses the cheapest local model",
+      "task": {
+        "type": "summarization",
+        "dataClass": "public"
+      },
+      "expect": {
+        "status": "selected",
+        "first": "local-small",
+        "never": ["claude", "codex", "api"]
+      }
+    },
+    {
+      "name": "high complexity starts at the strongest local model",
+      "task": {
+        "type": "synthesis",
+        "complexity": "high",
+        "dataClass": "internal"
+      },
+      "expect": {
+        "status": "selected",
+        "first": "local-large"
+      }
+    },
+    {
+      "name": "a needed capability skips the small model",
+      "task": {
+        "type": "complex_reasoning",
+        "requires": ["reasoning"]
+      },
+      "expect": {
+        "status": "selected",
+        "first": "local-large",
+        "never": ["local-small"],
+        "reasons": {
+          "local-small": ["CAPABILITY_MISSING"]
+        }
+      }
+    },
+    {
+      "name": "failed evidence removes a model for that task type",
+      "task": {
+        "type": "extraction"
+      },
+      "runtimes": {
+        "local-small": {
+          "descriptor": {
+            "evidence": {
+              "extraction": "failed"
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "selected",
+        "first": "local-large",
+        "never": ["local-small"],
+        "reasons": {
+          "local-small": ["EVIDENCE_FAILED"]
+        }
+      }
+    },
+    {
+      "name": "a busy GPU reports unavailable and never leaves the machine",
+      "task": {
+        "type": "summarization",
+        "dataClass": "public"
+      },
+      "runtimes": {
+        "local-small": {
+          "health": "saturated"
+        },
+        "local-large": {
+          "health": "saturated"
+        }
+      },
+      "expect": {
+        "status": "unavailable",
+        "reasons": {
+          "local-small": ["GPU_SATURATED"]
+        }
+      }
+    },
+    {
+      "name": "approved code goes to a coding agent",
+      "task": {
+        "kind": "agent",
+        "type": "software_engineering",
+        "dataClass": "approved-code"
+      },
+      "expect": {
+        "status": "selected",
+        "first": "claude",
+        "never": ["local-small", "api"]
+      }
+    },
+    {
+      "name": "the next agent is used when the first reached its daily limit",
+      "task": {
+        "kind": "agent",
+        "type": "software_engineering",
+        "dataClass": "approved-code"
+      },
+      "runtimes": {
+        "claude": {
+          "requestsToday": 5,
+          "descriptor": {
+            "limits": {
+              "concurrency": 1,
+              "requestsPerDay": 5
+            }
+          }
+        }
+      },
+      "expect": {
+        "status": "selected",
+        "first": "codex",
+        "reasons": {
+          "claude": ["PROVIDER_LIMIT_REACHED"]
+        }
+      }
+    },
+    {
+      "name": "private data cannot reach a coding agent, even with approval",
+      "task": {
+        "kind": "agent",
+        "type": "software_engineering",
+        "dataClass": "private"
+      },
+      "approved": ["claude", "codex"],
+      "expect": {
+        "status": "blocked",
+        "reasons": {
+          "claude": ["DATA_CLASS_DENIED"]
+        }
+      }
+    },
+    {
+      "name": "internal data needs approval before it leaves",
+      "task": {
+        "kind": "agent",
+        "type": "complex_reasoning",
+        "dataClass": "internal"
+      },
+      "expect": {
+        "status": "approval_required",
+        "reasons": {
+          "claude": ["APPROVAL_EGRESS"]
+        }
+      }
+    },
+    {
+      "name": "approval opens only the approved agent",
+      "task": {
+        "kind": "agent",
+        "type": "complex_reasoning",
+        "dataClass": "internal"
+      },
+      "approved": ["codex"],
+      "expect": {
+        "status": "selected",
+        "first": "codex",
+        "never": ["claude"]
+      }
+    },
+    {
+      "name": "writing to a repository needs approval",
+      "task": {
+        "kind": "agent",
+        "type": "software_engineering",
+        "dataClass": "approved-code",
+        "mode": "workspace-write"
+      },
+      "expect": {
+        "status": "approval_required",
+        "reasons": {
+          "claude": ["APPROVAL_WRITE"]
+        }
+      }
+    },
+    {
+      "name": "the egress switch overrides approval",
+      "task": {
+        "kind": "agent",
+        "type": "complex_reasoning",
+        "dataClass": "internal"
+      },
+      "egress": false,
+      "approved": ["claude"],
+      "expect": {
+        "status": "blocked",
+        "reasons": {
+          "claude": ["EGRESS_DISABLED"]
+        }
+      }
+    },
+    {
+      "name": "approved code is not sent to an external API",
+      "task": {
+        "type": "synthesis",
+        "dataClass": "approved-code",
+        "externalRuntimeId": "api"
+      },
+      "expect": {
+        "status": "blocked",
+        "reasons": {
+          "api": ["DATA_CLASS_DENIED"]
+        }
+      }
+    },
+    {
+      "name": "an unknown external API is blocked and not replaced",
+      "task": {
+        "type": "synthesis",
+        "dataClass": "public",
+        "externalRuntimeId": "missing"
+      },
+      "expect": {
+        "status": "blocked"
+      }
+    },
+    {
+      "name": "an oversized prompt is over budget",
+      "task": {
+        "type": "summarization",
+        "budget": {
+          "timeoutMs": 1000,
+          "maxTokens": 5
+        },
+        "dataClass": "public"
+      },
+      "expect": {
+        "status": "unavailable",
+        "reasons": {
+          "local-small": ["BUDGET_EXCEEDED"]
+        }
+      }
+    },
+    {
+      "name": "private data waits for a busy GPU as blocked",
+      "task": {
+        "type": "summarization",
+        "dataClass": "private"
+      },
+      "runtimes": {
+        "local-small": {
+          "health": "saturated"
+        },
+        "local-large": {
+          "health": "down"
+        }
+      },
+      "expect": {
+        "status": "blocked",
+        "reasons": {
+          "local-small": ["GPU_SATURATED"]
+        }
+      }
+    }
+  ]
+}
