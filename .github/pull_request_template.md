@@ -8,11 +8,13 @@ Spec/ADR:
 
 ## Validation
 
-Commands and results:
+Tested commit and `pnpm verify` result:
+Other commands and results:
 Skipped checks and reasons:
 
 ## Review
 
+- [ ] Hooks were active and not bypassed; the gate ran on the commit above.
 - [ ] Issue existed before project edits; scope/acceptance match.
 - [ ] Dependency direction, SOLID and one responsibility per component/use case.
 - [ ] Component size, hooks cleanup/dependencies and state ownership reviewed.

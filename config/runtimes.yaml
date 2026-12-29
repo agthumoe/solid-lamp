@@ -1,0 +1,75 @@
+# Execution runtimes for packages/execution (docs/specs/execution-router.md, ADR 0009).
+# Everything that can send data off this machine is disabled. Changing egress_enabled, an agent or
+# an external API to true is an owner decision.
+egress_enabled: false
+approved_workspaces: []
+
+# Local models are named by role; models.yaml and catalog.yaml hold the bindings.
+# evidence stays empty until the routine-task evaluation has run on a host with Ollama.
+local:
+  - id: ollama.router
+    enabled: true
+    role: router
+    rank: 0
+    task_types:
+      [
+        classification,
+        summarization,
+        extraction,
+        prioritization,
+        categorization,
+        query_routing,
+        synthesis,
+      ]
+    capabilities: [text, json, tools]
+    limits: { concurrency: 2 }
+  - id: ollama.reasoning
+    enabled: true
+    role: chat
+    think: true
+    rank: 10
+    task_types:
+      [
+        classification,
+        summarization,
+        extraction,
+        prioritization,
+        categorization,
+        query_routing,
+        synthesis,
+        complex_reasoning,
+        software_engineering,
+        tool_workflow,
+      ]
+    capabilities: [text, json, tools, reasoning]
+    limits: { concurrency: 1 }
+
+# Each enabled agent needs `home`: a folder with its own login and no personal connectors.
+agents:
+  - id: claude-code
+    enabled: false
+    cli: claude-code
+    rank: 0
+    task_types: [complex_reasoning, software_engineering, tool_workflow]
+    capabilities: [text, reasoning, tools, repo_read, repo_write]
+    data_classes: [public, approved-code]
+    limits: { concurrency: 1, requests_per_day: 20, tokens_per_day: 2000000 }
+  - id: codex
+    enabled: false
+    cli: codex
+    rank: 1
+    task_types: [complex_reasoning, software_engineering, tool_workflow]
+    capabilities: [text, reasoning, tools, repo_read, repo_write]
+    data_classes: [public, approved-code]
+    limits: { concurrency: 1, requests_per_day: 20, tokens_per_day: 2000000 }
+  - id: gemini-cli
+    enabled: false
+    cli: gemini
+    rank: 2
+    task_types: [complex_reasoning, software_engineering, tool_workflow]
+    capabilities: [text, reasoning, tools, repo_read, repo_write]
+    data_classes: [public, approved-code]
+    limits: { concurrency: 1, requests_per_day: 20, tokens_per_day: 2000000 }
+
+# No external model API is configured. Adding one also needs AGENTS.md constraint 1 to change.
+external: []

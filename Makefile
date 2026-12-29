@@ -166,3 +166,31 @@ evals\:domain\:check:
 .PHONY: deps\:audit
 deps\:audit:
 	pnpm deps:audit
+
+.PHONY: bench\:routine
+bench\:routine:
+	pnpm bench:routine
+
+.PHONY: test\:execution
+test\:execution:
+	pnpm test:execution
+
+.PHONY: verify
+verify:
+	pnpm run verify
+
+.PHONY: prepare
+prepare:
+	pnpm run prepare
+
+.PHONY: test\:int\:local
+test\:int\:local:
+	pnpm run test:int:local
+
+.PHONY: test\:gates
+test\:gates:
+	pnpm run test:gates
+
+.PHONY: agents\:sync
+agents\:sync:
+	pnpm run agents:sync $(ARGS)

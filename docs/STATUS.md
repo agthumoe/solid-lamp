@@ -5,12 +5,23 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-10-19 (Codex, owner-authorized PR review and delivery under #84/#89/#90/#98)
+**Last updated:** 2026-12-28 (Claude Code, governance migration under #141)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
 
 ## Now
+
+- **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), branch `feat/142-execution-router` (not merged):** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
+  - **Open:** `pnpm bench:routine` has not run (no Ollama on the development host), so no model has task-quality evidence and acceptance is pending. The coding-agent adapters have only run against fake processes.
+- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, ten project skills, nine subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Not merged; hosted CI and the required `compliance` check stay until it is.
+- **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
+- **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
+- **Aetherion 2.0** (Paperclip, OpenClaw, n8n, external agent CLIs) is not designed. Its master plan and migration ADR are not in the repository.
+
+## Earlier records
+
+These entries were current when written. The section above replaces them.
 
 - **Codex delivery under [#107](https://github.com/agthumoe/solid-lamp/issues/107):** reviewed plan #85, parser #104, chunker #105 and evaluation-scoring slice #106 are merged with required current-main CI. Package integration under #107 wires `@aetherion/brain` public exports, exact existing dependencies and all brain tests into `pnpm check`; 61 brain tests and full quality gates pass locally. #89 remains open for fixture-source integration; #90 remains open for measured embed-token calibration; #98 remains in progress for the complete safety gate. No real data/model/service changes.
 
@@ -86,12 +97,12 @@
 
 ## Next (in order)
 
-1. **Phase 2, brain ([#4](https://github.com/agthumoe/solid-lamp/issues/4)):** use [#107](https://github.com/agthumoe/solid-lamp/issues/107) public-package/quality-gate integration and coordinate Claude's source-listing P1 (#102) and worker shutdown P2 (#103), and current-main CI for clean recovery #101. Codex owns #89 fixture-source integration, #90 measured token calibration and #98 final safety evaluation; Claude retains #88/#87/#92. Issues #86–#98 already exist: claim in GitHub before starting and keep worktrees isolated. ADR 0006 remains proposed; #91/#94 need that decision. Tasks 1–12 remain synthetic; real-vault reads require explicit D1/D2 and the complete recovery/path gate. Lint prerequisite #100 is merged.
-2. Backup/restore smoke test on a synthetic database before anything touches the real vault (REVIEW #6, `specs/security-recovery.md` Phase 2).
-3. Obsidian ingestion (watch + full resync, path boundaries, symlink/traversal tests) → heading-aware chunking by content hash → embeddings through the inference gate into a building version → catch-up/coverage → atomic promotion.
-4. `search_brain` hybrid + RRF with pinned version and citations; links → graph; `brain:ingest|query|stats`; brain MCP server with access checks.
-5. Real-vault eval set last (recall@5 ≥ 0.8, incremental < 5 s); needs the owner's vault path and approval to ingest.
-6. Optional, on request: synthetic domain baseline; Phase 0 closure evidence (#2).
+1. Owner review and merge of [#141](https://github.com/agthumoe/solid-lamp/issues/141), then remove the required `compliance` check as described in the spec.
+2. [#94](https://github.com/agthumoe/solid-lamp/issues/94): admin command to create, gate and promote an embedding version, with selection backfill.
+3. Remaining Phase 2 evidence: token calibration [#90](https://github.com/agthumoe/solid-lamp/issues/90), real-model latency [#93](https://github.com/agthumoe/solid-lamp/issues/93), evaluation and safety gate [#98](https://github.com/agthumoe/solid-lamp/issues/98). Check whether [#89](https://github.com/agthumoe/solid-lamp/issues/89) can be closed.
+4. Fix the high and critical advisories that `pnpm run deps:audit` reports. The scheduled audit had failed since at least 2026-10-26.
+5. Real-vault ingest and acceptance [#99](https://github.com/agthumoe/solid-lamp/issues/99), after decisions D1 and D2.
+6. Aetherion 2.0 migration ADR, once its master plan is available.
 
 ## Blocked on owner
 
@@ -100,7 +111,11 @@
 | 3   | Raise WSL RAM to 24 GB via `infra/windows/wslconfig.proposed`?                                                                                         | Don't touch; `deep` role stays disabled                    |
 | 4   | Confirm how Tailscale is installed before Phase 4 remote access. Docker engine/compose and the owner's `.env`/database setup passed the Phase 1 audit. | Keep services on loopback; remote access waits for Phase 4 |
 | 6   | Personal vs business/entity accounting; investment scope and data sources                                                                              | Synthetic read-only evaluation; no private ingestion       |
-| P2  | Review revised Phase 2 plan/ADR 0006; supply D1–D5 where known, with D2 a separate explicit real-vault approval                                        | Continue authorized synthetic tasks; no real-vault reads   |
+| P2  | Decisions D1–D5 in the [brain spec](specs/brain.md); D2 is a separate, explicit approval to read the real vault                                        | Synthetic work only                                        |
+| G1  | Merge #141 and remove the required hosted check                                                                                                        | Hosted CI stays as it is                                   |
+| V1  | Add `docs/AETHERION_V2_MASTER_PLAN.md` and accept a migration ADR                                                                                      | No 2.0 design or integration work                          |
+| V2  | Is the current host (native Linux, 30 GiB RAM) a replacement for the WSL2 machine in HARDWARE.md?                                                      | HARDWARE.md stays as written                               |
+| V3  | Antigravity CLI or Gemini CLI as the Google runtime                                                                                                    | Adapters for both                                          |
 
 ## Repo map (what exists today)
 
@@ -222,3 +237,4 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 | 2026-10-19 | Codex | Published #104/#105/#106; merged reviewed plan #85 and scoring slice #106 with required CI. Under #107 wired public brain exports and broad test gates; 61 brain tests/full check pass. Recovery fixes verified; new reproducible P1 listing race blocks #102. #89/#90/#98 acceptance gaps remain explicit. |
 
 | 2026-10-19 | Codex | All Codex module PRs #104–#106 are merged after up-to-date required CI. #107 public-package/root brain-test integration passes all 61 brain tests and full pnpm check; final delivery retains #89/#90/#98 remaining gates and Claude ownership. |
+| 2026-12-28 | Claude Code | #141: governance migration on `chore/141-governance-migration`. Local gates, portable skills and subagents, pinned pstack, MCP templates, refreshed docs. Exact results in `specs/governance-migration.md`. |

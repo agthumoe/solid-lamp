@@ -1,0 +1,9 @@
+# Downstream platforms that may use local models through the Ollama- and OpenAI-compatible routes
+# of apps/inference. With no client listed, those routes do not exist.
+# Example:
+#   - id: n8n
+#     key_env: AETHERION_CLIENT_KEY_N8N   # the key (32+ characters) lives in .env, never here
+#     roles: [router, chat]               # offered as models aetherion-router and aetherion-chat
+#     priority: background                # set here; a client cannot raise its own priority
+#     timeout_seconds: 120
+clients: []

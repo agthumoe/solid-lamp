@@ -1,6 +1,32 @@
-# Claude and Codex workbenches
+# Agent workstreams
 
-**Active work: [Round 2 assignments and Claude prompt](round2/README.md).** Round 1 below is complete and retained as history; do not start new tasks in its old branches/worktrees.
+Policy for running agents in parallel, for any vendor. Tracking: [#141](https://github.com/agthumoe/solid-lamp/issues/141). Worktree commands are in [worktrees](../development/worktrees.md), the handoff format is in [handoffs](../development/handoffs.md) and roles are in [agent runtimes](../development/agent-runtimes.md).
+
+**No workstream is active.** Rounds 1–3 and the Phase 1/2 workstreams are finished and kept as history. Their branches, `/tmp` worktrees, allowlists and prompts do not authorize new work.
+
+## Starting a workstream
+
+Create `docs/workstreams/<issue>-<name>/` with `STATUS.md` and `PLAN.md`. Record this at the top of STATUS:
+
+| Field                   | Meaning                                            |
+| ----------------------- | -------------------------------------------------- |
+| Issue, branch, worktree | One of each                                        |
+| Runtime and role        | For example Codex, implementer                     |
+| Allowed paths           | Everything else is read-only                       |
+| Contract                | The frozen interface shared with other workstreams |
+| Integration owner       | Who combines branches and updates canonical files  |
+| Host leases             | GPU, ports, containers or databases it needs       |
+
+## Rules
+
+1. Two active workstreams never own the same path.
+2. These are shared and read-only in task branches: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, canonical STATUS/PLAN/TRACKING, this file, ADRs, `.agents/**` and its adapters, `.husky/**`, `config/**`, `scripts/**`, root manifests and the lockfile. An issue whose scope names one of them can change it.
+3. Request a shared change in an issue comment. The integration owner applies it.
+4. The author does not review their own branch when another agent is available.
+5. The integration owner combines branches on a separate branch, runs `pnpm verify` on the result, and updates canonical STATUS and PLAN once. The owner merges.
+6. Changing a frozen contract needs an integration task and agreement from each affected workstream.
+
+# Round 1 record (complete)
 
 Coordination: [#19](https://github.com/agthumoe/solid-lamp/issues/19). Parent design: [domain-agent plan](../specs/domain-agent-plan.md). A workbench here means an isolated Git worktree, checked out on its own branch; it does not claim to switch an editor's UI mode. The user launches Claude; no Claude session has been started automatically.
 
@@ -20,7 +46,7 @@ Claude owns source/license evidence, domain-case answers, citation/effective-dat
 1. Before every edit/commit, check `pwd`, `git branch --show-current` and `git status --short`. Stop if the worktree/branch is not the assigned one. Do not use the original checkout for either task; do not switch the other worktree's branch.
 2. Write only inside the owned paths above. Both read all canonical instructions and specs. Shared files are read-only: `AGENTS.md`, `docs/STATUS.md`, `docs/PLAN.md`, `docs/TRACKING.md`, `docs/workstreams/README.md`, `docs/workstreams/CONTRACT.md`, existing specs/ADRs, `config/**`, `scripts/**`, `package.json`, lockfile, Makefile and CI. Request shared changes in an issue comment; the integration owner applies them separately.
 3. Each agent updates its own [STATUS](claude/STATUS.md)/[PLAN](claude/PLAN.md) or [STATUS](codex/STATUS.md)/[PLAN](codex/PLAN.md), including Now/Next/Blocked/session log. This is the parallel-session handoff required by AGENTS. The integration owner updates canonical STATUS/PLAN after merges. No conflicting edits to shared handoffs.
-4. Dependencies install per worktree with `pnpm install --frozen-lockfile` (offline if cached); do not share a writable `node_modules` symlink or change the lockfile. Run `pnpm check` in that worktree, and validate new fixture syntax/counts and manual rubric/contract coverage separately. Existing CI does not yet score new domain/routing fixtures or domain competence.
+4. Dependencies install per worktree with `pnpm install --frozen-lockfile` (offline if cached); do not share a writable `node_modules` symlink or change the lockfile. Run `pnpm check` in that worktree, and validate new fixture syntax/counts and manual rubric/contract coverage separately. CI at the time did not yet score new domain/routing fixtures or domain competence.
 5. Format only owned files (`pnpm exec prettier --write` with explicit paths). Before commit inspect `git diff --name-only` and `git diff --cached --name-only`; any path outside ownership must be removed from this task or raised for integration. Do not run blanket repository format fixes on unrelated files.
 6. Push only your assigned branch; open a PR with the task, owned scope, evidence and checks. No direct main pushes, shared-branch edits, other-task cherry-picks, force pushes or automatic merging of the other agent's PR. Finish one coherent task; keep later production implementation separately tracked.
 7. No live Ollama/model pull/unload/bench in these initial tasks. Future live tasks must hold an exclusive host-wide lease before any GPU mutation: use `flock -n /tmp/aetherion-ollama-workbench.lock` around the full command, post start/finish in #15, check for existing benchmark processes and coordinate other clients. Advisory flock protects only cooperating callers; an idle check and user/other-client coordination are still required. Branches cannot isolate the GPU, Docker, ports or model store. Preserve all models.

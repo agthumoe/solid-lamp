@@ -16,7 +16,12 @@ Read AGENTS → STATUS → PLAN → this index → the relevant guide before edi
 | [AI orchestration](ai-orchestration.md)     | Agents, graphs, nodes, tools, prompts, LlmGate client        | Phases 1–3, 7                                             |
 | [Testing](testing.md)                       | Test levels, fakes, determinism, layout, commands            | Phase 1                                                   |
 | [Operations](operations.md)                 | 12 factors, logs, debugging, runbooks                        | Phase 1 baseline; Phase 8 automation                      |
-| [Delivery](delivery.md)                     | GitHub tasks, branches, reviews, CI, definition of done      | Now                                                       |
+| [Delivery](delivery.md)                     | GitHub tasks, branches, reviews, definition of done          | Now                                                       |
+| [Quality gates](quality-gates.md)           | Husky hooks, `pnpm verify`, equivalence to the retired CI    | Now                                                       |
+| [Agent runtimes](agent-runtimes.md)         | Adapters, subagents, data rule for cloud-backed CLIs         | Now                                                       |
+| [Worktrees](worktrees.md)                   | One writer per issue, branch and worktree                    | Now                                                       |
+| [Handoffs](handoffs.md)                     | Continuing work across agents and vendors                    | Now                                                       |
+| [MCP templates](templates/mcp/README.md)    | Inactive client configuration templates                      | Now                                                       |
 | [Examples](examples.md)                     | Query/mutation, components, selectors, safe SSE lifecycle    | Reference now; typecheck when frontend dependencies exist |
 | [Compliance evidence](compliance.md)        | Implemented gates, evidence and future applicability         | Now                                                       |
 | [Skills and references](skills.md)          | Pinned open-source skills, applicability, updates            | Now                                                       |

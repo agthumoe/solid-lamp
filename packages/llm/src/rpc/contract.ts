@@ -57,6 +57,10 @@ export const generateRequestSchema = z.strictObject({
   messages: z.array(chatMessageSchema).min(1).max(MAX_MESSAGES),
   tools: z.array(chatToolSchema).max(64).optional(),
   think: z.boolean().optional(),
+  // Constrained decoding: any JSON, or a JSON Schema. Callers still validate the result.
+  format: z.union([z.literal('json'), z.record(z.string(), z.unknown())]).optional(),
+  // Upper bound on generated tokens; a cut-off answer ends with finishReason `length`.
+  maxTokens: z.int().min(1).max(32_768).optional(),
   ...callFields,
 });
 

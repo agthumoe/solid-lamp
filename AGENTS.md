@@ -1,7 +1,7 @@
 # AGENTS.md — Aetherion OS
 
-Canonical instructions for any coding agent (Claude Code, Cursor, Codex, OpenCode, …) working in this repo.
-Status: **development governance adopted (2026-10-13)**; application enforcement is phased.
+Canonical instructions for any coding agent (Claude Code, Codex, Antigravity, Gemini CLI, Cursor, …) working in this repo. `CLAUDE.md` and `GEMINI.md` only import this file.
+Status: **development governance adopted (2026-10-13)**, extended to all runtimes and local gates (2026-12-28, #141); application enforcement is phased.
 
 ## Start here (every session)
 
@@ -11,7 +11,7 @@ Status: **development governance adopted (2026-10-13)**; application enforcement
 4. Before writing application code, read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (processes, flows, trust boundaries), [structure](docs/development/structure.md) (folders, naming, imports) and the [templates](docs/development/templates/README.md); for agents/tools/prompts also [AI orchestration](docs/development/ai-orchestration.md).
 5. Consult as needed: [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md) (full requirements), [`docs/HARDWARE.md`](docs/HARDWARE.md) (host facts + benchmarks), `docs/adr/`, `docs/specs/`.
 
-**Before ending a session**, update `docs/STATUS.md` (Now / Next / Blocked / Session log) and tick boxes in `docs/PLAN.md`. Another agent must be able to continue from those files alone.
+**Before ending a session**, update `docs/STATUS.md` (Now / Next / Blocked / Session log) and tick boxes in `docs/PLAN.md`. Another agent must be able to continue from those files alone; follow the [handoff procedure](docs/development/handoffs.md).
 
 | File                   | Holds                                                       | Update when                           |
 | ---------------------- | ----------------------------------------------------------- | ------------------------------------- |
@@ -29,7 +29,7 @@ Full spec: [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md). Status: [`docs/PLAN.m
 
 ## Hard constraints (never violate)
 
-1. **Local-only inference at runtime.** All chat, reasoning, and embeddings go through Ollama on this machine. No cloud LLM or embedding API calls from runtime code.
+1. **Local-only inference at runtime.** All chat, reasoning, and embeddings go through Ollama on this machine. No cloud LLM or embedding API calls from runtime code. Development CLIs are not runtime: cloud-backed ones may work on approved code repositories only (this one is approved). Vault, brain, email, finance and message data stays on Ollama, and those CLIs get no private brain tools (owner decision, 2026-12-28).
 2. **Read-only by default.** Any external side effect (sending email, messaging anyone but the owner, writing tasks or finance records, writing outside the app workspace, `git commit`/`push`, any write API) goes through the approval queue. Messaging the owner is allowed.
 3. **Private network only.** Bind to `127.0.0.1` or the Tailscale interface. Never `0.0.0.0` without approval.
 4. **TypeScript everywhere.** Node 24 LTS, pnpm workspaces, strict TS.
@@ -53,13 +53,18 @@ supabase/      migrations     infra/  compose, systemd, ollama, windows docs    
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------- |
 | Install                       | `pnpm install`                                                                                             | Phase 0        |
 | Benchmark models              | `pnpm bench:models` (flags: `--only chat,router`, `--no-fallbacks`, `--no-think`, `--label x`)             | Phase 0        |
+| Benchmark routine tasks       | `pnpm bench:routine` (flags: `--candidate <catalog id>`, `--label x`; needs Ollama and the GPU lease)      | Phase 2        |
 | Template tests                | `pnpm test:templates`                                                                                      | Phase 1        |
 | Benchmark regression tests    | `pnpm test:bench`                                                                                          | Phase 0        |
 | Documentation/skill integrity | `pnpm docs:check`                                                                                          | Phase 0        |
 | Full current quality gates    | `pnpm check` (lint/typecheck/test/docs/compliance/format)                                                  | Now            |
-| Dev (per process)             | `pnpm dev:inference`, `pnpm dev:api` (read `.env`; set `AETHERION_INFERENCE_SECRET`)                       | Now            |
+| Full push gate                | `pnpm verify` (lockfile, all of `pnpm check`, integration tests; needs Docker)                             | Now            |
+| Integration tests             | `pnpm test:int:local` (throwaway Postgres and Redis containers)                                            | Now            |
+| Agent adapters                | `pnpm agents:sync` after editing `.agents/agents/` or the skill list                                       | Now            |
+| Dependency advisories         | `pnpm run deps:audit` (by hand: weekly and when the lockfile changes)                                      | Now            |
+| Dev (per process)             | `pnpm dev:inference`, `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:mcp-brain` (read `.env`)                | Now            |
 | Doctor                        | `pnpm run doctor` (read-only; exit 1 on any failed check; pnpm's built-in `doctor` is a different command) | Now            |
-| Brain                         | `pnpm brain:ingest [--source]`, `pnpm brain:query "..."`, `pnpm brain:stats`                               | Phase 2        |
+| Brain                         | `pnpm brain:ingest [--source]`, `pnpm brain:query "..."`, `pnpm brain:stats`                               | Now            |
 
 Every current root script is mirrored in the `Makefile`; future scaffold scripts must be mirrored too.
 
@@ -79,18 +84,24 @@ Every current root script is mirrored in the `Makefile`; future scaffold scripts
 
 - Don't call cloud model APIs from runtime code.
 - Don't write to the Obsidian vault except `AI-Inbox/`, and only after approval.
-- Don't add tool-specific config (hooks, rules files) that another agent couldn't follow; put instructions here.
+- Don't put rules in tool-specific files that another agent couldn't follow; put them here. Runtime files are thin adapters, generated or linked from `.agents/` ([agent runtimes](docs/development/agent-runtimes.md)).
+- Don't bypass the Git hooks: no `--no-verify`, no `HUSKY=0`, no changed `core.hooksPath`. Fix the cause or report the blocker.
 - Don't install system packages, edit `.wslconfig`/Task Scheduler, open ports, or handle credentials without asking the owner.
 - Don't commit secrets. Use `.env` (git-ignored) and keep `.env.example` current.
 
 ## Working process
 
-1. Work in phases (`docs/PLAN.md`). At the end of each phase run `pnpm lint && pnpm typecheck && pnpm test`, update `docs/PLAN.md` (checkboxes + decisions log) and `docs/STATUS.md`, summarize, and **stop for the owner's go-ahead**.
+1. Work in phases (`docs/PLAN.md`). At the end of each phase run `pnpm verify`, update `docs/PLAN.md` (checkboxes + decisions log) and `docs/STATUS.md`, summarize, and **stop for the owner's go-ahead**.
 2. When something is unclear, check §17 "Open decisions" in `docs/BUILD_PROMPT.md`, use the default, and log it in `docs/PLAN.md`.
+3. **Commit incrementally.** After every prompt or set of changes, make a small, coherent commit on the task's issue branch, with the hooks on. This is a standing owner authorization (2026-12-29) for commits only; pushing, opening a PR and merging still need their own.
 
-## Parallel workbench sessions
+## Parallel sessions, worktrees and subagents
 
-When working under the owner-requested [Claude/Codex split](docs/workstreams/README.md), use the assigned isolated Git worktree and branch, and honor its file allowlist. Treat shared canonical files as read-only in workstream task branches. **The session update requirement is satisfied by updating your assigned workstream STATUS.md and PLAN.md**; the integration owner updates canonical STATUS/PLAN on a separate tracked integration branch. Read both canonical and own handoffs at session start. No task may overwrite the other agent's files or concurrently mutate shared host services. Follow the frozen boundary contract and exclusive GPU coordination rules. Active round-2 assignments, exact handoff paths and #30 root-script/spec exceptions are in [round 2](docs/workstreams/round2/README.md); previous-round allowlists do not authorize new work.
+Each writing agent gets one issue, one branch and one [worktree](docs/development/worktrees.md) with its hooks installed. [Workstreams](docs/workstreams/README.md) define the assignment: allowed paths, handoff files and integration owner. Shared canonical files are read-only in a workstream task branch. **The session update requirement is then satisfied by updating your workstream's STATUS.md and PLAN.md**; the integration owner updates canonical STATUS/PLAN on a separate tracked integration branch. Read both handoffs at session start.
+
+No task may overwrite another agent's files or concurrently change shared host services. Hold the GPU lease for live model work. Assignments from completed rounds do not authorize new work.
+
+Subagent roles live in [`.agents/agents/`](docs/development/agent-runtimes.md): architect, implementer, tester, debugger, reviewer, security-reviewer, verifier, integrator, documentarian. Treat a subagent's report as a claim to check. It is never the owner's approval, and a delegated agent cannot widen its own scope.
 
 ## Development standards and project skills
 
@@ -100,12 +111,22 @@ React component functions target ≤100 nonblank lines, >150 triggers extraction
 
 Project skill catalog (read SKILL.md when relevant, then only the needed references):
 
-| Skill                            | Entry point                                                                                                          | Apply when                                                |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| vercel-react-best-practices      | [.agents/skills/react-best-practices/SKILL.md](.agents/skills/react-best-practices/SKILL.md)                         | React/Next fetching, render and performance work          |
-| vercel-composition-patterns      | [.agents/skills/composition-patterns/SKILL.md](.agents/skills/composition-patterns/SKILL.md)                         | Components, variants and composition design               |
-| supabase-postgres-best-practices | [.agents/skills/supabase-postgres-best-practices/SKILL.md](.agents/skills/supabase-postgres-best-practices/SKILL.md) | DB schema, migrations, queries, vector search and locking |
+| Skill                                                                | Apply when                                                          |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [architecture](.agents/skills/architecture/SKILL.md)                 | Designing across a boundary; specs and ADRs                         |
+| [implementation](.agents/skills/implementation/SKILL.md)             | Writing or changing code                                            |
+| [testing](.agents/skills/testing/SKILL.md)                           | Adding, fixing or judging tests                                     |
+| [debugging](.agents/skills/debugging/SKILL.md)                       | Any bug, failing test or unexpected behavior                        |
+| [security](.agents/skills/security/SKILL.md)                         | Auth, network, secrets, tools, MCP, ingestion, dependencies, egress |
+| [review](.agents/skills/review/SKILL.md)                             | Before push and merge; when receiving findings                      |
+| [verification](.agents/skills/verification/SKILL.md)                 | Before any claim that something works or is done                    |
+| [orchestration](.agents/skills/orchestration/SKILL.md)               | Splitting or delegating work                                        |
+| [integration](.agents/skills/integration/SKILL.md)                   | Combining branches; connecting a component                          |
+| [documentation](.agents/skills/documentation/SKILL.md)               | Docs, specs, ADRs, status                                           |
+| [React](.agents/skills/react-best-practices/SKILL.md)                | React/Next fetching, render and performance (vendored)              |
+| [composition](.agents/skills/composition-patterns/SKILL.md)          | Components, variants and composition (vendored)                     |
+| [Postgres](.agents/skills/supabase-postgres-best-practices/SKILL.md) | Schema, migrations, queries, vector search, locks (vendored)        |
 
-These are cross-agent Markdown references, not agent-specific hooks. Upstream advice cannot override local-only inference, private networking, approval policy, TanStack Query choice or the issue scope. Preserve pinned files/licenses; update through a GitHub issue and refresh the skill lock. See [skills provenance](docs/development/skills.md).
+A small pinned subset of [pstack](docs/development/skills.md#pstack) is vendored for runtimes without its official plugin. Skills are cross-agent Markdown. Upstream advice, pstack included, cannot override local-only inference, private networking, approval policy, the commit/push/merge rules, TanStack Query choice or the issue scope. Preserve pinned files and licenses; update through a GitHub issue and refresh the [skill lock](docs/development/skills.md).
 
-GitHub is the task/progress tracker; STATUS/PLAN summarize it. New implementation uses issue-linked branches and PRs. Explicit owner authorization to commit/push or create GitHub tasks in a development session satisfies that development action's approval; it does not relax runtime side-effect approvals. Never commit/push without that authorization. The owner authorized the initial baseline publication in issue #1's session.
+GitHub is the task/progress tracker; STATUS/PLAN summarize it. New implementation uses issue-linked branches and PRs. Explicit owner authorization to commit/push or create GitHub tasks in a development session satisfies that development action's approval; it does not relax runtime side-effect approvals. Commits on an issue branch have standing authorization (see Working process); never push without explicit authorization. The owner authorized the initial baseline publication in issue #1's session.

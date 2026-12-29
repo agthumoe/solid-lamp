@@ -144,7 +144,16 @@ const boundaryConfigs = areas.flatMap(({ files, extra }) => [
 
 export default tseslint.config(
   // `.claude/` holds other agents' git worktrees; they are separate checkouts, not this one.
-  { ignores: ['node_modules/**', '.agents/**', '.claude/**', '**/dist/**', '**/.next/**'] },
+  {
+    ignores: [
+      'node_modules/**',
+      '.agents/**',
+      '.claude/**',
+      '.worktrees/**',
+      '**/dist/**',
+      '**/.next/**',
+    ],
+  },
   { files: ['**/*.{ts,tsx}'], plugins: { aetherion: aetherionPlugin } },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked.map((config) => ({

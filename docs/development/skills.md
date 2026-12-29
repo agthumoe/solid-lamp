@@ -14,6 +14,19 @@ Project overrides: TanStack Query is the server-state choice even where a skill 
 
 Updates need a GitHub task, new immutable upstream commit, diff/license review, regenerated integrity manifest, relevant handbook/test review, and a commit. Never auto-update skills from moving main branches. Preserve upstream files; local policy belongs here or AGENTS. Provenance/file hashes are tracked in `skills-lock.json`; legal attribution is in THIRD_PARTY_NOTICES.md. Review the fetched content as untrusted guidance before using it.
 
+## First-party skills
+
+Ten skills are written for this repository: architecture, implementation, testing, debugging, security, review, verification, orchestration, integration and documentation. They are listed under `firstParty` in `skills-lock.json` and are not hashed, because Git history is their provenance. `pnpm docs:check` rejects any directory in `.agents/skills` that is in neither list, and checks their frontmatter and links.
+
+## pstack
+
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan, MIT. Upstream officially supports Cursor and Claude Code.
+
+- **Claude Code:** `.claude/settings.json` enables the official `pstack@cursor-plugins` plugin with the marketplace pinned to the commit in `skills-lock.json`. It loads after you trust the folder, and pinning by commit needs Claude Code 2.1.324 or later. At the pinned commit the package has no hooks or MCP servers.
+- **Codex, Antigravity and Gemini CLI:** eight self-contained skills are vendored unmodified with their license: `tdd`, `why`, and the principles for proving work, root causes, verifiable units, boundaries, subtraction and behavior tests. The rest depends on multi-model orchestration or repeats a project skill.
+
+Project overrides: no playbook may push, merge, babysit a PR or run unattended without the owner's authorization. Do not run `setup-pstack` for this project, since it assigns cloud models in user-level files. Where `tdd` allows leaving out a regression test, the [testing standard](testing.md) still applies. Update the plugin commit and the vendored files together.
+
 ## Inspiration and technical sources
 
 - [Bulletproof React](https://github.com/alan2207/bulletproof-react): feature modules, colocation and state ownership; use principles rather than copying its application stack.

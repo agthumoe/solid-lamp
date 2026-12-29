@@ -18,8 +18,18 @@ test-results/
 *.pem
 infra/whatsapp-session/
 
-# Agent worktrees and local agent state (separate checkouts)
-.claude/
+# Agent worktrees and local agent state. Only the shared adapters are tracked (#141).
+.claude/*
+!.claude/agents/
+!.claude/skills/
+!.claude/settings.json
+.worktrees/
+
+# Active MCP configuration is local; templates are in docs/development/templates/mcp
+/.mcp.json
+/.codex/config.toml
+/.gemini/settings.json
+/.agents/mcp_config.json
 
 # Database dumps contain private data (docs/specs/recovery-gate.md)
 backups/

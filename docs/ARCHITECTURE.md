@@ -1,6 +1,6 @@
 # Aetherion OS — system architecture
 
-Status: **design baseline for Phase 1** ([#49](https://github.com/agthumoe/solid-lamp/issues/49)); nothing here is implemented yet. Decisions: [ADR 0001](adr/0001-ollama-location.md) (Ollama in WSL), [0002](adr/0002-embedding-versions.md) (versioned embeddings), [0003](adr/0003-development-architecture.md) (modular monolith, boundaries), [0004](adr/0004-domain-model-routing.md) (retained models, bounded domain routing), [0005](adr/0005-phase1-stack-and-topology.md) (Phase 1 stack and process topology). Requirements: [BUILD_PROMPT](BUILD_PROMPT.md). Code layout: [structure](development/structure.md). AI layer: [AI orchestration](development/ai-orchestration.md).
+Status: **design baseline for Phase 1** ([#49](https://github.com/agthumoe/solid-lamp/issues/49)); it describes the target. Built so far: `inference`, brain routes in `api`, ingestion in `worker`, the stdio brain server in `mcp`, and `packages/{shared,db,llm,brain}`. Not built: `web`, `channels`, `packages/agents`, approvals, owner auth, runs/SSE, schedules, and MCP over HTTP. Decisions: [ADR 0001](adr/0001-ollama-location.md) (Ollama in WSL), [0002](adr/0002-embedding-versions.md) (versioned embeddings), [0003](adr/0003-development-architecture.md) (modular monolith, boundaries), [0004](adr/0004-domain-model-routing.md) (retained models, bounded domain routing), [0005](adr/0005-phase1-stack-and-topology.md) (Phase 1 stack and process topology). Requirements: [BUILD_PROMPT](BUILD_PROMPT.md). Code layout: [structure](development/structure.md). AI layer: [AI orchestration](development/ai-orchestration.md).
 
 This document describes the target shape and the rules that keep it coherent. When code and this document disagree, fix one of them in the same PR.
 
@@ -54,6 +54,7 @@ apps/api ─┬─► packages/agents ─┬─► packages/llm (client side of 
 apps/inference ─► packages/llm (gate + Ollama adapter) ─► packages/shared
 apps/worker ─► packages/brain, packages/agents, packages/llm, packages/db, packages/shared
 apps/channels, apps/mcp ─► packages/shared (+ typed api client)
+packages/execution ─► packages/llm (inference RPC client), packages/shared (router; no app uses it yet, ADR 0009)
 packages/evals ─► packages/agents, packages/llm, packages/shared (dev only)
 ```
 
