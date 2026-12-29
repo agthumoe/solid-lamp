@@ -1,0 +1,102 @@
+// Applies config/organization to a running Paperclip: `pnpm paperclip:apply [--dry-run]`.
+// Needs `paperclipai auth login` first, approved by the owner in the browser. Agents arrive
+// paused; resuming one is a separate owner action in Paperclip. Running it again updates
+// definitions and pauses the agents again. It never touches tasks, runs or spend.
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+import { companySchemas } from '@aetherion/paperclip-worker/task-contract';
+import { isPrivateHttpUrl } from '@aetherion/shared';
+import { z } from 'zod';
+
+import { loadOrganization } from './organization.ts';
+import { renderCompany, type Host } from './render.ts';
+
+const root = resolve(import.meta.dirname, '../..');
+const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } });
+const data = join(homedir(), '.local/share/aetherion');
+const host: Host = {
+  repository: process.env.AETHERION_REPOSITORY ?? root,
+  workspace: process.env.AETHERION_AGENT_WORKSPACE ?? join(data, 'workspaces/solid-lamp'),
+  node: process.execPath,
+  inferenceEnvFile:
+    process.env.AETHERION_INFERENCE_ENV_FILE ?? join(homedir(), '.config/aetherion/inference.env'),
+};
+const companies = loadOrganization(root);
+const packages = companies.map((company) => ({
+  company,
+  files: renderCompany(root, company, host),
+}));
+
+if (values['dry-run']) {
+  for (const { company, files } of packages)
+    console.log(`${company.name}\n${files['.paperclip.yaml'] ?? ''}`);
+  process.exit(0);
+}
+for (const path of [host.workspace, host.inferenceEnvFile])
+  if (!existsSync(path)) throw new Error(`missing on this host: ${path}`);
+
+const base = process.env.PAPERCLIP_API_URL ?? 'http://127.0.0.1:3100';
+if (!isPrivateHttpUrl(base)) throw new Error('PAPERCLIP_API_URL must be loopback or Tailscale');
+const store = z
+  .object({ credentials: z.record(z.string(), z.object({ token: z.string().min(1) })) })
+  .safeParse(
+    JSON.parse(
+      readFileSync(
+        process.env.PAPERCLIP_AUTH_STORE ?? join(homedir(), '.paperclip/auth.json'),
+        'utf8',
+      ),
+    ),
+  );
+const token = store.success ? store.data.credentials[base]?.token : undefined;
+if (!token) throw new Error(`not signed in to ${base}: run paperclipai auth login`);
+
+const call = async <T>(method: string, path: string, schema: z.ZodType<T>, body?: unknown) => {
+  const response = await fetch(`${base}/api${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(60_000),
+  });
+  const text = await response.text();
+  if (!response.ok)
+    throw new Error(`${method} ${path}: ${String(response.status)} ${text.slice(0, 500)}`);
+  return schema.parse(JSON.parse(text));
+};
+const named = z.object({ id: z.guid(), name: z.string() });
+const imported = z.object({
+  company: z.object({ id: z.guid() }),
+  agents: z.array(z.object({ slug: z.string(), action: z.string(), reason: z.string().nullish() })),
+  warnings: z.array(z.string()),
+});
+
+const existing = await call('GET', '/companies', z.array(named));
+for (const { company, files } of packages) {
+  const matches = existing.filter(({ name }) => name === company.name);
+  if (matches.length > 1) throw new Error(`more than one company is named ${company.name}`);
+  // Created first, so the import below always targets a known company.
+  const target =
+    matches[0] ??
+    (await call('POST', '/companies', named, {
+      name: company.name,
+      description: company.description,
+      budgetMonthlyCents: 1, // stops everything at the first metered cent; subscriptions are $0
+    }));
+  const result = await call('POST', '/companies/import', imported, {
+    source: { type: 'inline', files, expectedFileCount: Object.keys(files).length },
+    include: { company: false, agents: true, projects: false, issues: false, skills: false },
+    target: { mode: 'existing_company', companyId: target.id },
+    agents: 'all',
+    collisionStrategy: 'replace',
+    pauseAutomations: true,
+  });
+  for (const schema of companySchemas())
+    await call('POST', `/companies/${target.id}/schemas`, z.unknown(), schema);
+  console.log(`${company.name}: ${result.agents.length} agents imported, all paused`);
+  for (const { slug, action, reason } of result.agents)
+    if (action === 'skipped') console.log(`  skipped ${slug}: ${reason ?? 'no reason given'}`);
+  for (const warning of result.warnings) console.log(`  warning: ${warning}`);
+}

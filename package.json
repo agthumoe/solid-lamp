@@ -43,7 +43,7 @@
     "docs:check": "node scripts/check-docs.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/bench/integrity.test.ts && node --test scripts/lib/*.test.ts && node scripts/compliance/compliance.test.ts && node scripts/evals/integrity.test.ts && node scripts/domain-evals/integrity.test.ts && pnpm test:gates && pnpm test:templates && pnpm test:shared && pnpm test:llm && pnpm test:inference && pnpm test:execution && pnpm test:api && pnpm test:doctor && pnpm test:db && pnpm test:brain && pnpm test:worker && pnpm test:mcp",
+    "test": "node scripts/bench/integrity.test.ts && node --test scripts/lib/*.test.ts && node scripts/compliance/compliance.test.ts && node scripts/evals/integrity.test.ts && node scripts/domain-evals/integrity.test.ts && pnpm test:gates && pnpm test:templates && pnpm test:shared && pnpm test:llm && pnpm test:inference && pnpm test:execution && pnpm test:paperclip && pnpm test:api && pnpm test:doctor && pnpm test:db && pnpm test:brain && pnpm test:worker && pnpm test:mcp",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "compliance:check": "node scripts/check-compliance.ts",
@@ -55,7 +55,9 @@
     "verify": "node scripts/gates/verify.ts",
     "test:int:local": "node scripts/gates/integration.ts",
     "test:gates": "node --test scripts/gates/gates.test.ts scripts/agents/agents.test.ts",
-    "agents:sync": "node scripts/agents/sync.ts"
+    "agents:sync": "node scripts/agents/sync.ts",
+    "paperclip:apply": "node scripts/paperclip/apply.ts",
+    "test:paperclip": "node --test 'apps/paperclip-worker/**/*.test.ts' 'scripts/paperclip/*.test.ts'"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -72,6 +74,8 @@
   "dependencies": {
     "@aetherion/brain": "workspace:*",
     "@aetherion/db": "workspace:*",
+    "@aetherion/execution": "workspace:*",
+    "@aetherion/paperclip-worker": "workspace:*",
     "@aetherion/shared": "workspace:*",
     "pino": "10.4.0",
     "yaml": "2.8.4",

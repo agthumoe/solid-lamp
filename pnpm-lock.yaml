@@ -14,6 +14,12 @@ importers:
       '@aetherion/db':
         specifier: workspace:*
         version: link:packages/db
+      '@aetherion/execution':
+        specifier: workspace:*
+        version: link:packages/execution
+      '@aetherion/paperclip-worker':
+        specifier: workspace:*
+        version: link:apps/paperclip-worker
       '@aetherion/shared':
         specifier: workspace:*
         version: link:packages/shared
