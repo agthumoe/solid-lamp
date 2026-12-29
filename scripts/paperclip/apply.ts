@@ -2,7 +2,7 @@
 // Needs `paperclipai auth login` first, approved by the owner in the browser. Agents arrive
 // paused; resuming one is a separate owner action in Paperclip. Running it again updates
 // definitions and pauses the agents again. It never touches tasks, runs or spend.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -21,6 +21,8 @@ const host: Host = {
   repository: process.env.AETHERION_REPOSITORY ?? root,
   workspace: process.env.AETHERION_AGENT_WORKSPACE ?? join(data, 'workspaces/solid-lamp'),
   node: process.execPath,
+  // Resolved now, so apply again after a Codex update.
+  codex: realpathSync(process.env.AETHERION_CODEX ?? join(homedir(), '.local/bin/codex')),
   inferenceEnvFile:
     process.env.AETHERION_INFERENCE_ENV_FILE ?? join(homedir(), '.config/aetherion/inference.env'),
 };
@@ -69,7 +71,14 @@ const call = async <T>(method: string, path: string, schema: z.ZodType<T>, body?
 const named = z.object({ id: z.guid(), name: z.string() });
 const imported = z.object({
   company: z.object({ id: z.guid() }),
-  agents: z.array(z.object({ slug: z.string(), action: z.string(), reason: z.string().nullish() })),
+  agents: z.array(
+    z.object({
+      id: z.guid().nullable(),
+      slug: z.string(),
+      action: z.string(),
+      reason: z.string().nullish(),
+    }),
+  ),
   warnings: z.array(z.string()),
 });
 
@@ -95,6 +104,18 @@ for (const { company, files } of packages) {
     collisionStrategy: 'replace',
     pauseAutomations: true,
   });
+  // Paperclip records every run of its process adapter as "unpriced", and one such run would stop
+  // the company. Local workers cannot reach a paid service, so only cloud agents keep that block.
+  const allowUnpriced = (scopeType: 'company' | 'agent', scopeId: string, allow: boolean) =>
+    call('POST', `/companies/${target.id}/budgets/policies`, z.unknown(), {
+      ...{ scopeType, scopeId, amount: 1, hardStopEnabled: true },
+      unpricedUsagePolicy: allow ? 'allow' : 'block',
+    });
+  await allowUnpriced('company', target.id, true);
+  for (const { slug, id } of result.agents) {
+    const runtime = company.agents.find((agent) => agent.slug === slug)?.runtime;
+    if (id) await allowUnpriced('agent', id, runtime === 'local');
+  }
   for (const schema of companySchemas())
     await call('POST', `/companies/${target.id}/schemas`, z.unknown(), schema);
   console.log(`${company.name}: ${result.agents.length} agents imported, all paused`);

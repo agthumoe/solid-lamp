@@ -21,6 +21,7 @@ export type HeartbeatDeps = {
   readonly paperclip: PaperclipClient;
   readonly executor: Pick<Executor, 'generateText' | 'generateObject'>;
   readonly runId: string;
+  readonly agentId: string;
   // The agent's own instructions from the organization definition.
   readonly instructions: string;
   // Data classes this company may hold. Private data belongs only in the personal company.
@@ -107,7 +108,13 @@ export const runHeartbeat = async (deps: HeartbeatDeps): Promise<HeartbeatOutcom
   if (!issue.ok) return 'paperclip_failed';
 
   const block = async (comment: string): Promise<HeartbeatOutcome> =>
-    (await paperclip.update(next.id, { status: 'blocked', comment })).ok
+    (
+      await paperclip.update(next.id, {
+        status: 'blocked',
+        comment,
+        unblockDescriptor: { owner: { agentId: deps.agentId }, action: comment },
+      })
+    ).ok
       ? 'blocked'
       : 'paperclip_failed';
 

@@ -13,6 +13,7 @@ const host: Host = {
   repository: '/srv/repo',
   workspace: '/srv/workspace',
   node: '/opt/node/bin/node',
+  codex: '/opt/codex/bin/codex',
   inferenceEnvFile: '/srv/private/inference.env',
 };
 const company = (change: (agents: Record<string, unknown>[]) => void, classes = ['public']) => {
@@ -72,6 +73,18 @@ await test('coding agents are confined and cannot use API keys or permission byp
       assert.equal(env.OPENAI_API_KEY, '', agent.slug);
       assert.doesNotMatch(JSON.stringify(config), /"dangerously\w+":true|--dangerously/);
     }
+});
+
+await test('the Codex program folder is readable inside the sandbox', () => {
+  const org = companies[0];
+  const agent = org?.agents.find(({ runtime }) => runtime === 'codex');
+  assert.ok(org && agent);
+  const { config } = adapterFor(agent, org, 'x', host);
+  assert.equal(config.command, '/opt/codex/bin/codex');
+  assert.deepEqual(config.filesystemExtraPaths, [
+    { path: '/opt/node', access: 'ro' },
+    { path: '/opt/codex', access: 'ro' },
+  ]);
 });
 
 await test('Gemini agents never run with blanket approval', () => {

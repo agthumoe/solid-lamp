@@ -30,6 +30,11 @@ export type SchemaBlock = {
 export type IssueUpdate = {
   readonly status: 'done' | 'blocked';
   readonly comment: string;
+  // Paperclip refuses `blocked` without this, and an agent may only name itself as owner.
+  readonly unblockDescriptor?: {
+    readonly owner: { readonly agentId: string };
+    readonly action: string;
+  };
   readonly commentSchemaBlocks?: readonly SchemaBlock[];
 };
 export type UsageEvent = {
@@ -53,6 +58,8 @@ export type ClientOptions = {
   readonly agentId: string;
   readonly companyId: string;
   readonly runId: string;
+  // Called with the HTTP status when Paperclip refuses a request.
+  readonly onRefused?: (status: number) => void;
   readonly fetch?: typeof globalThis.fetch;
 };
 
@@ -79,8 +86,10 @@ export const createPaperclipClient = (options: ClientOptions): PaperclipClient =
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (response.status === 409) return err(appError('CONFLICT', 'task is held by another run'));
-      if (!response.ok)
+      if (!response.ok) {
+        options.onRefused?.(response.status);
         return err(appError('FORBIDDEN', `Paperclip answered ${String(response.status)}`));
+      }
       const parsed = schema.safeParse(await response.json());
       return parsed.success
         ? ok(parsed.data)

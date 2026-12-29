@@ -56,9 +56,13 @@ const outcome = await runHeartbeat({
     agentId: env.PAPERCLIP_AGENT_ID,
     companyId: env.PAPERCLIP_COMPANY_ID,
     runId: env.PAPERCLIP_RUN_ID,
+    onRefused: (status) => {
+      logger.warn({ event: 'paperclip.refused', outcome: 'failed', count: status });
+    },
   }),
   executor,
   runId: env.PAPERCLIP_RUN_ID,
+  agentId: env.PAPERCLIP_AGENT_ID,
   instructions: env.AETHERION_AGENT_INSTRUCTIONS,
   dataClasses: env.AETHERION_DATA_CLASSES,
   signal: stop.signal,

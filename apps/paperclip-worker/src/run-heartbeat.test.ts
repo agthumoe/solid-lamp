@@ -15,6 +15,7 @@ import { runHeartbeat, type HeartbeatDeps } from './run-heartbeat.ts';
 import { companySchemas } from './task-contract.ts';
 
 const RUN = '00000000-0000-4000-8000-000000000001';
+const AGENT = '00000000-0000-4000-8000-000000000002';
 const ISSUE = '00000000-0000-4000-8000-0000000000aa';
 const OTHER = '00000000-0000-4000-8000-0000000000bb';
 
@@ -89,6 +90,7 @@ const setup = (options: Setup = {}) => {
       paperclip,
       executor,
       runId: RUN,
+      agentId: AGENT,
       instructions: 'You summarize.',
       dataClasses: options.dataClasses ?? ['public', 'approved-code', 'internal'],
       signal: options.signal ?? new AbortController().signal,
@@ -142,6 +144,8 @@ await test('a task without a valid contract is blocked with a reason', async () 
   const h = setup({ data: { type: 'summarization', surprise: true } });
   assert.equal(await h.run(), 'blocked');
   assert.match(h.updates[0]?.comment ?? '', /aetherion-task@1/);
+  // Paperclip refuses `blocked` without an owner, and agents may only name themselves.
+  assert.deepEqual(h.updates[0]?.unblockDescriptor?.owner, { agentId: AGENT });
 });
 
 await test('tasks with open dependencies are left alone', async () => {

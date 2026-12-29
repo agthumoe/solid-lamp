@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import { stringify } from 'yaml';
 
 import { instructionsFor, type OrgAgent, type OrgCompany } from './organization.ts';
@@ -9,6 +11,8 @@ export type Host = {
   // Separate clone for coding agents. It holds no credentials and no private files.
   readonly workspace: string;
   readonly node: string;
+  // The real Codex binary: the usual link points outside the sandbox, where it cannot start.
+  readonly codex: string;
   // Holds AETHERION_INFERENCE_SECRET, so the secret is never stored in Paperclip.
   readonly inferenceEnvFile: string;
 };
@@ -18,12 +22,19 @@ const SUBSCRIPTION_ONLY = { ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', GEMINI_AP
 const TRIPWIRE_CENTS = 1;
 const READ_TOOLS = ['Read', 'Glob', 'Grep', 'Bash'];
 
-const confinement = (host: Host, allowlist: readonly string[]) => ({
+const confinement = (
+  host: Host,
+  allowlist: readonly string[],
+  programs: readonly string[] = [],
+) => ({
   engine: 'cli', // the confinement below is only available for the CLI engine
   cwd: host.workspace,
   filesystemScope: 'workspace',
-  // Node, for the repository's own checks and hooks.
-  filesystemExtraPaths: [{ path: host.node.replace(/\/bin\/node$/, ''), access: 'ro' }],
+  // Read-only program folders; Node is for the repository's own checks.
+  filesystemExtraPaths: [host.node, ...programs].map((program) => ({
+    path: resolve(program, '../..'),
+    access: 'ro',
+  })),
   networkScope: 'allowlist',
   networkAllowlist: allowlist,
   timeoutSec: 1_800,
@@ -79,7 +90,8 @@ export function adapterFor(
         type: 'codex_local',
         runner: 'legacy', // as above
         config: {
-          ...confinement(host, ['chatgpt.com', 'auth.openai.com']),
+          ...confinement(host, ['chatgpt.com', 'auth.openai.com'], [host.codex]),
+          command: host.codex,
           dangerouslyBypassApprovalsAndSandbox: false,
           env: SUBSCRIPTION_ONLY,
         },
