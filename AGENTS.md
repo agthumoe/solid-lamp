@@ -53,6 +53,7 @@ supabase/      migrations     infra/  compose, systemd, ollama, windows docs    
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------- |
 | Install                       | `pnpm install`                                                                                             | Phase 0        |
 | Benchmark models              | `pnpm bench:models` (flags: `--only chat,router`, `--no-fallbacks`, `--no-think`, `--label x`)             | Phase 0        |
+| Benchmark routine tasks       | `pnpm bench:routine` (flags: `--candidate <catalog id>`, `--label x`; needs Ollama and the GPU lease)      | Phase 2        |
 | Template tests                | `pnpm test:templates`                                                                                      | Phase 1        |
 | Benchmark regression tests    | `pnpm test:bench`                                                                                          | Phase 0        |
 | Documentation/skill integrity | `pnpm docs:check`                                                                                          | Phase 0        |

@@ -54,6 +54,7 @@ apps/api ─┬─► packages/agents ─┬─► packages/llm (client side of 
 apps/inference ─► packages/llm (gate + Ollama adapter) ─► packages/shared
 apps/worker ─► packages/brain, packages/agents, packages/llm, packages/db, packages/shared
 apps/channels, apps/mcp ─► packages/shared (+ typed api client)
+packages/execution ─► packages/llm (inference RPC client), packages/shared (router; no app uses it yet, ADR 0009)
 packages/evals ─► packages/agents, packages/llm, packages/shared (dev only)
 ```
 

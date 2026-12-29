@@ -19,6 +19,7 @@ aetherion-os/
 │  ├─ shared/              Contracts (zod DTOs), Result/AppError, config loader, logger factory, ids, time
 │  ├─ db/                  Drizzle schema mirror, client factory, transaction helper, query adapters
 │  ├─ llm/                 Inference RPC client, role resolution, gate core (pure), tool-call repair
+│  ├─ execution/           Execution router: contracts, policy, registry, runtime adapters (ADR 0009)
 │  ├─ brain/               Ingestion, chunking, embedding orchestration, hybrid search
 │  ├─ agents/              LangGraph graphs, tools, prompts, agent registry
 │  └─ evals/               Eval runners and suites (dev-only)
@@ -54,7 +55,7 @@ apps/api/
 
 - **Unit tests are colocated** (`decide-approval.test.ts` next to `decide-approval.ts`). Integration tests live in `test/integration/`.
 - `apps/worker/src/jobs/<job-name>/` holds `job.ts` (payload schema + handler) per job type; wiring is in `composition.ts`.
-- `apps/inference/src/` holds `rpc/` (internal routes), `gate/` wiring of `packages/llm`'s gate core, and `ollama/` adapter.
+- `apps/inference/src/` holds `rpc/` (internal routes), `gate/` wiring of `packages/llm`'s gate core, `ollama/` adapter, and `compat/` (Ollama- and OpenAI-compatible routes for configured clients).
 
 ## Inside a package
 
