@@ -52,6 +52,11 @@ await test('invalid organizations are refused', () => {
     ],
     ['duplicate', (a) => a.push({ ...a[1] })],
     [
+      'cloud agent beside internal data',
+      (a) => Object.assign(a[1] ?? {}, { runtime: 'claude', access: 'read-only' }),
+      ['public', 'internal'],
+    ],
+    [
       'cloud agent beside private data',
       (a) => Object.assign(a[1] ?? {}, { runtime: 'claude', access: 'read-only' }),
       ['private'],

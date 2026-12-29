@@ -67,10 +67,12 @@ const companySchema = z
         if (!bySlug.has(at.reports_to)) problem(`${at.slug}: unknown manager ${at.reports_to}`);
       }
     }
-    // Agents can read their whole company, so one cloud agent would expose every private task.
-    if (company.data_classes.includes('private'))
+    // Agents can read their whole company, so a cloud agent sees every task in it. `internal` data
+    // needs approval before it leaves this machine, and `private` never does.
+    if (company.data_classes.some((data) => data === 'internal' || data === 'private'))
       for (const agent of company.agents)
-        if (agent.runtime !== 'local') problem(`${agent.slug}: cloud runtime in a private company`);
+        if (agent.runtime !== 'local')
+          problem(`${agent.slug}: cloud runtime beside data that must stay on this machine`);
   });
 export type OrgCompany = z.infer<typeof companySchema>;
 

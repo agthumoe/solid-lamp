@@ -12,7 +12,7 @@ companies:
   - slug: aetherion
     name: Aetherion
     description: Engineering, management and research. No private data.
-    data_classes: [public, approved-code, internal]
+    data_classes: [public, approved-code]
     agents:
       - slug: ceo
         name: CEO

@@ -5,19 +5,21 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-12-28 (Claude Code, governance migration under #141)
+**Last updated:** 2026-12-29 (Claude Code, Paperclip control plane under #144)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
 
 ## Now
 
-- **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), branch `feat/142-execution-router` (not merged):** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
-  - **Open:** `pnpm bench:routine` has not run (no Ollama on the development host), so no model has task-quality evidence and acceptance is pending. The coding-agent adapters have only run against fake processes.
-- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, ten project skills, nine subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Not merged; hosted CI and the required `compliance` check stay until it is.
+- **Paperclip control plane, [#144](https://github.com/agthumoe/solid-lamp/issues/144), branch `feat/144-paperclip-control-plane` (not pushed):** organization definitions, `pnpm paperclip:apply` and `apps/paperclip-worker` ([spec with live results](specs/paperclip-control-plane.md), [ADR 0010](adr/0010-paperclip-control-plane.md), proposed). Local and Claude Code agents and a multi-agent workflow ran on a throwaway instance. The owner's instance is installed, stopped and unclaimed.
+  - **Blocked on owner:** create the Paperclip owner account; choose how Codex signs in inside its sandbox; Google sign-in for Gemini; the 2.0 master plan for the role list.
+- **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), merged in PR #143:** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
+  - **Open:** `pnpm bench:routine` ran on 2026-12-29 (branch `chore/142-routine-benchmark`, not pushed): `qwen3.5:9b` passed all seven task types, `qwen3.5:4b` failed classification, so bindings stay. The samples are small (five per type). The router's coding-agent adapters have only run against fake processes.
+- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, ten project skills, nine subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Merged in PR #143. Still to do: retire hosted CI and the required `compliance` check.
 - **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
 - **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
-- **Aetherion 2.0** (Paperclip, OpenClaw, n8n, external agent CLIs) is not designed. Its master plan and migration ADR are not in the repository.
+- **Aetherion 2.0** (OpenClaw, n8n and the overall migration) is not designed. Its master plan and migration ADR are not in the repository.
 
 ## Earlier records
 
@@ -165,6 +167,7 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 | 2026-10-12 | Codex       | Validated latest changes: 7 tests and syntax checks pass; verified completed tuned v2 artifact/table metrics. Reproduced invalid embedding acceptance and skipped required target completion; recorded VALIDATION.md and pending fixes. Corrected handoff/checklist/table inconsistencies. No live inference or phase advancement.                                                                |
 | 2026-10-12 | Codex       | Fixed both validation gaps in harness v4. Required skipped targets yield incomplete/exit 1 and suppress residency probes; optional failures persist. Validated all embedding batches and robust cosine inputs. Added five regression groups: 12/12 tests plus syntax checks pass. Historical benchmark artifacts preserved; no live inference or phase advancement.                               |
 | 2026-10-12 | Claude Code | Validated Codex's v4 changes incl. live run `results-tuned-v4.json` (complete, matches v2). Confirmed num_ctx reload claim (~3.8 s). Findings in VALIDATION.md: refusal-check false negative (medium), residency doesn't gate status, duplicate flags accepted, Node 24 set without owner sign-off. No code changed.                                                                              |
+| 2026-12-29 | Claude Code | #144: Paperclip organization, apply script and local worker; live checks on a throwaway instance (local and Claude Code pass, Codex fails on sign-in, Gemini not run). #142 benchmark run on Ollama 0.40.26.                                                                                                                                                                                      |
 
 | 2026-10-13 | Codex | Issue #1 created before edits. Adopted development handbook/ADR 0003 and issue-first AGENTS; installed three pinned MIT skill references with provenance/hashes; created phase milestones/epics #2–#10 and benchmark task #11; added templates, README/CONTRIBUTING and Phase 0 CI/docs checks. Existing baseline published in `1ebefaa`; GitHub CI passed. Final handoff publication evidence is recorded in #1. Phase 0 model gate stays open. |
 

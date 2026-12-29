@@ -63,6 +63,7 @@ supabase/      migrations     infra/  compose, systemd, ollama, windows docs    
 | Agent adapters                | `pnpm agents:sync` after editing `.agents/agents/` or the skill list                                       | Now            |
 | Dependency advisories         | `pnpm run deps:audit` (by hand: weekly and when the lockfile changes)                                      | Now            |
 | Dev (per process)             | `pnpm dev:inference`, `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:mcp-brain` (read `.env`)                | Now            |
+| Paperclip organization        | `pnpm paperclip:apply` (flag: `--dry-run`; needs a running, signed-in Paperclip; pauses all agents)        | Now            |
 | Doctor                        | `pnpm run doctor` (read-only; exit 1 on any failed check; pnpm's built-in `doctor` is a different command) | Now            |
 | Brain                         | `pnpm brain:ingest [--source]`, `pnpm brain:query "..."`, `pnpm brain:stats`                               | Now            |
 
