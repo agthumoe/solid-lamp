@@ -92,6 +92,7 @@ Every current root script is mirrored in the `Makefile`; future scaffold scripts
 
 1. Work in phases (`docs/PLAN.md`). At the end of each phase run `pnpm verify`, update `docs/PLAN.md` (checkboxes + decisions log) and `docs/STATUS.md`, summarize, and **stop for the owner's go-ahead**.
 2. When something is unclear, check §17 "Open decisions" in `docs/BUILD_PROMPT.md`, use the default, and log it in `docs/PLAN.md`.
+3. **Commit incrementally.** After every prompt or set of changes, make a small, coherent commit on the task's issue branch, with the hooks on. This is a standing owner authorization (2026-12-29) for commits only; pushing, opening a PR and merging still need their own.
 
 ## Parallel sessions, worktrees and subagents
 
@@ -127,4 +128,4 @@ Project skill catalog (read SKILL.md when relevant, then only the needed referen
 
 A small pinned subset of [pstack](docs/development/skills.md#pstack) is vendored for runtimes without its official plugin. Skills are cross-agent Markdown. Upstream advice, pstack included, cannot override local-only inference, private networking, approval policy, the commit/push/merge rules, TanStack Query choice or the issue scope. Preserve pinned files and licenses; update through a GitHub issue and refresh the [skill lock](docs/development/skills.md).
 
-GitHub is the task/progress tracker; STATUS/PLAN summarize it. New implementation uses issue-linked branches and PRs. Explicit owner authorization to commit/push or create GitHub tasks in a development session satisfies that development action's approval; it does not relax runtime side-effect approvals. Never commit/push without that authorization. The owner authorized the initial baseline publication in issue #1's session.
+GitHub is the task/progress tracker; STATUS/PLAN summarize it. New implementation uses issue-linked branches and PRs. Explicit owner authorization to commit/push or create GitHub tasks in a development session satisfies that development action's approval; it does not relax runtime side-effect approvals. Commits on an issue branch have standing authorization (see Working process); never push without explicit authorization. The owner authorized the initial baseline publication in issue #1's session.
