@@ -1,0 +1,9 @@
+# Fast gate on the staged files. Policy: docs/development/quality-gates.md
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+if [ "$branch" = "main" ]; then
+  echo "pre-commit: commit on an issue branch, not main (docs/development/delivery.md)" >&2
+  exit 1
+fi
+lint-staged
+node scripts/check-docs.ts
+node scripts/check-compliance.ts

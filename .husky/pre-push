@@ -1,0 +1,2 @@
+# Full gate on the pushed commit; replaces hosted CI. Policy: docs/development/quality-gates.md
+exec node scripts/gates/verify.ts --hook

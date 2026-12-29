@@ -14,6 +14,12 @@ Source: https://github.com/supabase/agent-skills at `c9be0e931b7930f7d02126d0477
 
 Bundled path: `skills/supabase-postgres-best-practices`; upstream root MIT LICENSE is preserved alongside it. Refer to that file for the exact copyright notice.
 
+## pstack
+
+Source: https://github.com/cursor/plugins at `3f7f415a493a0d5d42c8a178469f0146e8e7f6a1`, path `pstack/`.
+
+Copyright (c) 2026 Lauren Tan. MIT. Bundled skills: `tdd`, `why` and six `principle-*` skills. The upstream LICENSE is preserved in each directory.
+
 ## MIT permission text
 
 The following permission text accompanies the above MIT declarations. Upstream author/copyright notices remain in the vendored files and the Supabase LICENSE.

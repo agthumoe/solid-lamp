@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+
+import { parseAgent, renderAdapters } from './adapters.ts';
+import { governanceProblems } from './governance.ts';
+import { readSkillLock } from './lock.ts';
+
+const root = resolve(import.meta.dirname, '../..');
+const lock = readSkillLock(root);
+const source = (name: string) =>
+  `---\nname: ${name}\ndescription: Does one clearly described job.\n---\n\nBody "quoted".\n`;
+
+const withCopy = (run: (copy: string) => void) => {
+  const copy = mkdtempSync(join(tmpdir(), 'aetherion-governance-'));
+  try {
+    for (const path of ['.agents', '.claude/agents', '.claude/skills', '.codex/agents'])
+      cpSync(join(root, path), join(copy, path), { recursive: true, verbatimSymlinks: true });
+    for (const path of ['.gemini/agents', '.husky/pre-commit', '.husky/pre-push'])
+      cpSync(join(root, path), join(copy, path), { recursive: true });
+    for (const path of ['package.json', 'Makefile', 'CLAUDE.md', 'GEMINI.md'])
+      cpSync(join(root, path), join(copy, path));
+    run(copy);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+};
+
+void test('read-only roles get no edit tools; writing roles inherit', () => {
+  const reviewer = renderAdapters(parseAgent('reviewer.md', source('reviewer')));
+  assert.match(reviewer['.claude/agents/reviewer.md'] ?? '', /^tools: Read, Glob, Grep, Bash$/m);
+  assert.match(reviewer['.gemini/agents/reviewer.md'] ?? '', /^ {2}- read_file$/m);
+  assert.match(reviewer['.codex/agents/reviewer.toml'] ?? '', /do not create, edit or delete/);
+  const writer = renderAdapters(parseAgent('implementer.md', source('implementer')));
+  assert.doesNotMatch(writer['.claude/agents/implementer.md'] ?? '', /^tools:/m);
+});
+
+void test('an agent whose name differs from its file is rejected', () => {
+  assert.throws(() => parseAgent('other.md', source('reviewer')), /match the file name/);
+});
+
+void test('the repository has no governance drift', () => {
+  withCopy((copy) => assert.deepEqual(governanceProblems(copy, lock), []));
+});
+
+void test('each kind of drift is reported', () => {
+  const cases: [string, (copy: string) => void, RegExp][] = [
+    ['edited adapter', (c) => writeFileSync(join(c, '.codex/agents/reviewer.toml'), 'x'), /out of/],
+    ['stray adapter', (c) => writeFileSync(join(c, '.claude/agents/x.md'), 'x'), /no canonical/],
+    [
+      'unlocked skill',
+      (c) => writeFileSync(join(c, '.agents/skills/x'), 'x'),
+      /not in skills-lock/,
+    ],
+    ['missing link', (c) => rmSync(join(c, '.claude/skills/review')), /missing link/],
+    ['copied rules', (c) => writeFileSync(join(c, 'GEMINI.md'), '# Rules'), /must import/],
+    ['missing hook', (c) => rmSync(join(c, '.husky/pre-push')), /missing quality gate/],
+    [
+      'bypass',
+      (c) =>
+        writeFileSync(join(c, 'Makefile'), `${readFileSync(join(c, 'Makefile'), 'utf8')}HUSKY=0`),
+      /bypasses/,
+    ],
+  ];
+  for (const [name, change, expected] of cases)
+    withCopy((copy) => {
+      change(copy);
+      const problems = governanceProblems(copy, lock);
+      assert.equal(problems.length, 1, `${name}: ${problems.join('; ')}`);
+      assert.match(problems[0] ?? '', expected);
+    });
+});

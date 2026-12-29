@@ -43,20 +43,27 @@
     "docs:check": "node scripts/check-docs.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/bench/integrity.test.ts && node --test scripts/lib/*.test.ts && node scripts/compliance/compliance.test.ts && node scripts/evals/integrity.test.ts && node scripts/domain-evals/integrity.test.ts && pnpm test:templates && pnpm test:shared && pnpm test:llm && pnpm test:inference && pnpm test:execution && pnpm test:api && pnpm test:doctor && pnpm test:db && pnpm test:brain && pnpm test:worker && pnpm test:mcp",
+    "test": "node scripts/bench/integrity.test.ts && node --test scripts/lib/*.test.ts && node scripts/compliance/compliance.test.ts && node scripts/evals/integrity.test.ts && node scripts/domain-evals/integrity.test.ts && pnpm test:gates && pnpm test:templates && pnpm test:shared && pnpm test:llm && pnpm test:inference && pnpm test:execution && pnpm test:api && pnpm test:doctor && pnpm test:db && pnpm test:brain && pnpm test:worker && pnpm test:mcp",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "compliance:check": "node scripts/check-compliance.ts",
     "deps:audit": "pnpm audit --audit-level high",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm evals:check && pnpm evals:domain:check && pnpm docs:check && pnpm compliance:check && pnpm format:check",
     "evals:check": "node scripts/evals/check.ts",
-    "evals:domain:check": "node scripts/domain-evals/check.ts"
+    "evals:domain:check": "node scripts/domain-evals/check.ts",
+    "prepare": "husky",
+    "verify": "node scripts/gates/verify.ts",
+    "test:int:local": "node scripts/gates/integration.ts",
+    "test:gates": "node --test scripts/gates/gates.test.ts scripts/agents/agents.test.ts",
+    "agents:sync": "node scripts/agents/sync.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
     "eslint": "10.12.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
     "prettier": "3.9.10",
     "supabase": "2.119.0",
     "typescript": "6.0.3",
@@ -69,5 +76,12 @@
     "pino": "10.4.0",
     "yaml": "2.8.4",
     "zod": "4.6.7"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js}": [
+      "eslint --max-warnings 0 --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css}": "prettier --write --ignore-unknown"
   }
 }

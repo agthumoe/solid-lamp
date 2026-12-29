@@ -3,7 +3,7 @@
 Source of truth for phase status. Update at the end of every phase (see `AGENTS.md`).
 Full requirements: [`BUILD_PROMPT.md`](BUILD_PROMPT.md).
 
-**Current phase:** 2 — Brain (Phase 1 accepted 2026-10-18; synthetic implementation authorized; real-vault access remains gated)
+**Current phase:** 2 — Brain (Phase 1 accepted 2026-10-18; synthetic implementation merged; activation command, evaluation and real-vault access remain)
 
 Rounds 2 and 3 are merged and integrated (#38, #40): round-2 [domain diagnostics and readiness records](workstreams/round2/README.md); round-3 [Phase 0 decision packets](workstreams/round3/README.md) for the owner. Phase 0 and Phase 1 are accepted. Specialist acquisition #31 was declined; Phase 2 real-data access and ADR 0006 remain gated as recorded below.
 
@@ -79,18 +79,18 @@ Independent Codex audit under [#4](https://github.com/agthumoe/solid-lamp/issues
 
 ## Phase 2: Brain
 
-Delivery: reviewed plan #85 and module PRs #104–#106 merged with required current-main CI. Package/quality-gate integration is tracked in #107 (61 synthetic brain tests locally). #89 fixture-source integration, #90 empirical token calibration and #98 end-to-end safety evidence remain open. Source #102 has a new P1 directory-listing race and worker #103 has a P2 unbounded-drain fallback; recovery #101's prior findings are fixed. ADR 0006 remains proposed; D1/D2 and phase acceptance remain gated.
+Delivery: implementation PRs through #140 are merged (2026-10-21) and ADR 0006 is accepted. A ticked box means merged code with synthetic tests; phase acceptance is separate. Open: #89, #90, #93, #94, #98, #99.
 
 - [x] Spec `docs/specs/brain.md` (revised design reference for implementation review, [#84](https://github.com/agthumoe/solid-lamp/issues/84), PR #85: [review findings](reviews/phase2-plan-pr85.md), [proposed ADR 0006](adr/0006-brain-version-bound-retrieval.md), version-bound RPC/chunk sets, recovery/path/latency gates, decisions D1–D5 and 13-step breakdown; synthetic tasks authorized; ADR 0006 remains proposed and D1/D2 remain gated)
-- [ ] Spec/task for book extraction and dated official-source ingestion; edition/location/jurisdiction/freshness citations (domain-agent plan)
-- [ ] Obsidian ingestion (chokidar watch + full resync), frontmatter, wikilinks, tags, embeds
-- [ ] Heading-aware chunking, incremental by content hash, renames/deletes
-- [ ] Embeddings via `embed` role, `search_brain` hybrid + RRF, versioned rebuild/catch-up/promotion (ADR 0002)
+- [x] Spec and fixtures only (#114; parsers wait for ADR 0007): book extraction and dated official-source ingestion; edition/location/jurisdiction/freshness citations (domain-agent plan)
+- [x] Obsidian ingestion (#93, #139) (chokidar watch + full resync), frontmatter, wikilinks, tags, embeds
+- [x] Heading-aware chunking (token calibration open in #90), incremental by content hash, renames/deletes
+- [ ] (search merged in #95; admin command and selection backfill open in #94) Embeddings via `embed` role, `search_brain` hybrid + RRF, versioned rebuild/catch-up/promotion (ADR 0002)
 - [ ] Representative long-chunk embedding comparison before reducing embed context
-- [ ] Link extraction → `links`
-- [ ] MCP access checks and source-path boundary tests at introduction (`specs/security-recovery.md`)
-- [ ] `brain` MCP server; `brain:ingest`, `brain:query`, `brain:stats`
-- [ ] Backup + restore smoke test before ingesting the real vault (REVIEW #6)
+- [x] Link extraction → `links`
+- [x] MCP access checks and source-path boundary tests at introduction (`specs/security-recovery.md`)
+- [x] `brain` MCP server (stdio); `brain:ingest`, `brain:query`, `brain:stats`
+- [x] (synthetic; not yet run on the owner database) Backup + restore smoke test before ingesting the real vault (REVIEW #6)
 - [ ] Eval set over the real vault
 - Acceptance target: Full vault ingested, incremental < 5 s, cited results, recall@5 ≥ 0.8
 
@@ -174,6 +174,8 @@ Decision (2026-10-13, #17): retain every existing installed/planned model and ad
 | 2026-10-18 | Relative imports are resolved and must stay inside their own `apps/*`/`packages/*` workspace (local ESLint rule); every link keeps `to_title` so target deletion only unresolves it | Codex review of #72/#74: path regexes missed sibling imports, and a nullable title conflicted with `ON DELETE SET NULL` | #72, #74 |
 | 2026-10-18 | Package-boundary patterns also apply to `import()` with a static specifier (local ESLint rule); unreadable RPC error bodies past the deadline or after a caller abort map to `DEADLINE_EXPIRED`/`CANCELLED` | Codex re-review: `no-restricted-imports` ignores dynamic imports; error bodies need the same deadline rule as success bodies | [#78](https://github.com/agthumoe/solid-lamp/issues/78) |
 | 2026-10-18 | **Phase 1 accepted** by the owner; Phase 2 (brain, #4) unblocked. Leftovers: Vitest stays deferred; domain-role runtime bindings move to #5/#9; restore tests come with the Phase 2 backup/restore smoke test | Acceptance met on the owner's real `.env`/database; remaining items belong to later phases | #3, #4 |
+| 2026-12-28 | Owner: cloud-backed CLIs may work on approved code repositories only; vault, brain, email, finance and message data stays on Ollama | Resolves the conflict between local-only inference and external coding agents | [#141](https://github.com/agthumoe/solid-lamp/issues/141), AGENTS constraint 1 |
+| 2026-12-28 | Owner asked for hosted CI to be retired in favor of Husky gates, and for portable agent configuration. Design proposed in ADR 0008 | One governance source for every runtime; gates run before code leaves the machine | [ADR 0008](adr/0008-local-gates-and-portable-agents.md), [#141](https://github.com/agthumoe/solid-lamp/issues/141) |
 
 Review note (2026-10-15, #51): dashboard design issue reviewed for scope/acceptance only. Second review: explicit Auth and approval lifecycle coverage are recommendations for the planned spec, not confirmed design defects; earlier P2 severity withdrawn. Private visual draft was inaccessible and the spec is absent locally; Phase 4 checkboxes remain unchanged.
 

@@ -10,22 +10,22 @@ Lifecycle: `status:ready` → `status:in-progress` → `status:blocked` when dep
 
 ## Branches, commits and PRs
 
-Use `type/<issue>-short-name`, e.g. `docs/1-development-standards`. Future work uses PRs against main with `Refs #N` or `Closes #N` as appropriate. Small coherent commits explain behavior; include the issue number. No force-push/rebase of shared history without authorization. This initial empty-repo publication and its CI bootstrap cleanup (#1/#12) are the explicitly owner-authorized main-branch bootstrap; subsequent changes follow the PR workflow.
+Use `type/<issue>-short-name`, e.g. `docs/1-development-standards`. Future work uses PRs against main with `Refs #N` or `Closes #N` as appropriate. Commit after every prompt or set of changes: small coherent commits that explain behavior and include the issue number. No force-push/rebase of shared history without authorization. This initial empty-repo publication and its CI bootstrap cleanup (#1/#12) are the explicitly owner-authorized main-branch bootstrap; subsequent changes follow the PR workflow.
 
-Before commit, inspect staged files for accidental secrets, raw source vault data, credentials and generated output. Keep `.env*`, sessions, dumps, credentials and private debug artifacts ignored. Existing hardware/benchmark documentation is intentional project material, not a place for secrets. Third-party vendored skill licenses/provenance must be present.
+Hooks are mandatory; never use `--no-verify` or `HUSKY=0`. Before commit, inspect staged files for accidental secrets, raw source vault data, credentials and generated output. Keep `.env*`, sessions, dumps, credentials and private debug artifacts ignored. Existing hardware/benchmark documentation is intentional project material, not a place for secrets. Third-party vendored skill licenses/provenance must be present.
 
-PR description: problem/result, issue/spec/ADR, relevant validation, migration/recovery impact and material limitations. Review dependency boundaries, component responsibility/size, state owner, hooks cleanup/dependencies, contracts, approval/idempotency, migration locks and redaction. Do not publish a blanket “tests pass” when a command does not exist or was skipped.
+PR description: problem/result, issue/spec/ADR, the tested commit and its `pnpm verify` result, migration/recovery impact and material limitations. Review dependency boundaries, component responsibility/size, state owner, hooks cleanup/dependencies, contracts, approval/idempotency, migration locks and redaction. Do not publish a blanket “tests pass” when a command does not exist or was skipped.
 
 ## Checks now and later
 
-Current repository: `pnpm check` runs lint, strict typecheck, benchmark/compliance tests, docs/skill checks, source policies and formatting. Tests use stubbed inference and synthetic data. Live Ollama/GPU measurements are explicitly local and separately recorded.
+Gates run locally through Husky ([quality gates](quality-gates.md)); there is no hosted CI. `pnpm check` runs lint, strict typecheck, unit tests, docs/skill checks, source policies and formatting, and `pnpm verify` adds the lockfile check and integration tests. Tests use stubbed inference and synthetic data. Live Ollama/GPU measurements are explicitly local and separately recorded.
 
-Phase 1: extend the existing required quality commands to the application and add DB migration/schema parity checks. Phase 4 adds frontend component size/lint and Playwright/accessibility checks. Pin CI actions to reviewed full commits; use minimum permissions. Do not run untrusted PR code on a persistent GPU/home self-hosted runner. Public-hosted CI may test synthetic code without model calls; local-only inference remains a runtime constraint.
+Phase 1: extend the existing required quality commands to the application and add DB migration/schema parity checks. Phase 4 adds frontend component size/lint and Playwright/accessibility checks. Never run an untrusted contributor's branch, its hooks or its install scripts on the home machine without reading the diff first. If hosted CI returns, pin its actions to reviewed commits, use minimum permissions and never use a self-hosted runner on this host.
 
 ## Definition of done
 
 Acceptance passes; spec/ADR/contracts are current; relevant regression/integration checks pass; manual checks and skipped checks are named; secrets/private artifacts are excluded; docs/STATUS/PLAN and issue progress match; PR/commit/push verified. For a phase, full available phase checks and owner go-ahead remain required. A migration/restore/external side effect needs its concrete approval and recovery evidence.
 
-Use issue comments for decisions, progress, blockers and evidence. Do not include private notes/logs. Daily handoff names issue numbers, what changed, what was verified and the next dependent action.
+Use issue comments for decisions, progress, blockers and evidence. Do not include private notes/logs. Follow the [handoff procedure](handoffs.md).
 
-Main branch protection enforces the GitHub Actions `compliance` check against an up-to-date base, requires a PR and resolved conversations, applies to administrators, and blocks force pushes/deletion. Single-user review count is zero; manual review evidence remains required. See compliance applicability for the distinction between automated gates and semantic review.
+Main branch protection requires a PR and resolved conversations, applies to administrators, and blocks force pushes and deletion. It requires no status check, because the gates are local ([ADR 0008](../adr/0008-local-gates-and-portable-agents.md)). Before merging, run `pnpm verify` on the branch with current `main` merged in, and record the commit and result in the PR. Single-user review count is zero; manual review evidence remains required. See compliance applicability for the distinction between automated gates and semantic review.

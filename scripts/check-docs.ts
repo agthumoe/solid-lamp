@@ -4,6 +4,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, extname, join, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { governanceProblems } from './agents/governance.ts';
+import { readSkillLock } from './agents/lock.ts';
 import { duplicateJsonKeys } from './lib/duplicate-keys.ts';
 import { requiredAt } from './lib/required-at.ts';
 import { parse } from 'yaml';
@@ -16,11 +18,19 @@ function walk(directory: string): string[] {
     return entry.isDirectory() ? walk(path) : [path];
   });
 }
+const lock = readSkillLock(root);
 const authored = [
   ...walk(join(root, 'docs')).filter((path) => extname(path) === '.md'),
-  ...['AGENTS.md', 'CLAUDE.md', 'README.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md'].map(
-    (path) => join(root, path),
-  ),
+  ...lock.firstParty.map((name) => join(root, '.agents/skills', name, 'SKILL.md')),
+  ...walk(join(root, '.agents/agents')),
+  ...[
+    'AGENTS.md',
+    'CLAUDE.md',
+    'GEMINI.md',
+    'README.md',
+    'CONTRIBUTING.md',
+    'THIRD_PARTY_NOTICES.md',
+  ].map((path) => join(root, path)),
 ];
 for (const file of authored) {
   const markdown = readFileSync(file, 'utf8').replace(/```[\s\S]*?```/g, '');
@@ -31,18 +41,7 @@ for (const file of authored) {
     if (!existsSync(target)) problems.push(`${relative(root, file)}: broken link ${link}`);
   }
 }
-const lock = z
-  .object({
-    skills: z.array(
-      z.object({
-        name: z.string(),
-        directory: z.string(),
-        commit: z.string(),
-        files: z.record(z.string(), z.string()),
-      }),
-    ),
-  })
-  .parse(JSON.parse(readFileSync(join(root, 'docs/development/skills-lock.json'), 'utf8')));
+problems.push(...governanceProblems(root, lock));
 for (const skill of lock.skills) {
   if (!/^[a-f0-9]{40}$/.test(skill.commit)) problems.push(`${skill.name}: unpinned commit`);
   const base = resolve(root, skill.directory);
@@ -64,9 +63,14 @@ for (const skill of lock.skills) {
   const entry = readFileSync(join(base, 'SKILL.md'), 'utf8');
   const frontmatter = entry.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const metadata = z
-    .object({ name: z.string(), license: z.string() })
+    .object({ name: z.string(), license: z.string().optional() })
     .parse(frontmatter ? parse(requiredAt(frontmatter, 1)) : {});
-  if (metadata.name !== skill.name || metadata.license !== 'MIT')
+  // Upstreams that do not declare a license in the frontmatter ship a hashed LICENSE file.
+  const license =
+    skill.licenseFile === undefined
+      ? metadata.license
+      : /^(MIT) License/.exec(readFileSync(join(base, skill.licenseFile), 'utf8'))?.[1];
+  if (metadata.name !== skill.name || license !== 'MIT')
     problems.push(`${skill.name}: unexpected skill name/license`);
 }
 const pkg = z
@@ -94,6 +98,7 @@ const PNPM_BUILTINS = new Set(
 );
 const guidance = [
   ...['AGENTS.md', 'README.md', 'CONTRIBUTING.md'].map((path) => join(root, path)),
+  ...lock.firstParty.map((name) => join(root, '.agents/skills', name, 'SKILL.md')),
   ...walk(join(root, 'docs/development')).filter((path) => extname(path) === '.md'),
   ...walk(join(root, 'docs/specs')).filter((path) => extname(path) === '.md'),
 ];
@@ -109,5 +114,5 @@ if (problems.length) {
   process.exitCode = 1;
 } else
   console.log(
-    `Verified ${authored.length} authored Markdown files, ${lock.skills.length} pinned skills and root command mirrors.`,
+    `Verified ${authored.length} authored Markdown files, ${lock.skills.length} pinned and ${lock.firstParty.length} project skills, agent adapters and root command mirrors.`,
   );

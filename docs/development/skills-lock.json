@@ -159,6 +159,122 @@
         "references/security-rls-basics.md": "e04dd1a3a382aafdaaa73fe9f7976352acdde6e90c2a2470d281b94d4f44b096",
         "references/security-rls-performance.md": "2e1faeca7d5746e246b1c78f9492fe2a9cfa41c4d7fa1e23c402d58fa18ea014"
       }
+    },
+    {
+      "name": "tdd",
+      "directory": ".agents/skills/tdd",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/tdd",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "eeb868e2dfebee528d730a67d7b17498fac4bb85dec2e38bc5c5176aca4d5d2f"
+      }
+    },
+    {
+      "name": "why",
+      "directory": ".agents/skills/why",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/why",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "6b65b3180f1f1bd3b696d7933daf900747410c82931d220a3f57a98addb1c0fd"
+      }
+    },
+    {
+      "name": "principle-prove-it-works",
+      "directory": ".agents/skills/principle-prove-it-works",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/principle-prove-it-works",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "3d6c482e341974cfcb8d19ebf66fb1d4274d8673af35e36d3c231a6aa9e03f25"
+      }
+    },
+    {
+      "name": "principle-fix-root-causes",
+      "directory": ".agents/skills/principle-fix-root-causes",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/principle-fix-root-causes",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "79afd7e67d8951203231f6f1ccfc7b4a1f30d8d6cdb68e92755c80012414dbeb"
+      }
+    },
+    {
+      "name": "principle-sequence-verifiable-units",
+      "directory": ".agents/skills/principle-sequence-verifiable-units",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/principle-sequence-verifiable-units",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "ab0cc331cf317c07bb0ed6dd13ee9f618338b36e4e851521977bc5c4a8d429e1"
+      }
+    },
+    {
+      "name": "principle-boundary-discipline",
+      "directory": ".agents/skills/principle-boundary-discipline",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/principle-boundary-discipline",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "c02c26cca3906bfd57829535f8fa7ee9e00df037b4dbb24e5f85ec9e12710b48"
+      }
+    },
+    {
+      "name": "principle-subtract-before-you-add",
+      "directory": ".agents/skills/principle-subtract-before-you-add",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/principle-subtract-before-you-add",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "8c93bb9d1a7f38e2ef37655d93f0e790fa59903105af3d500cc8a663ebe45f3f"
+      }
+    },
+    {
+      "name": "principle-test-behavior-not-implementation",
+      "directory": ".agents/skills/principle-test-behavior-not-implementation",
+      "repository": "cursor/plugins",
+      "commit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
+      "upstreamPath": "pstack/skills/principle-test-behavior-not-implementation",
+      "license": "MIT",
+      "licenseFile": "LICENSE",
+      "files": {
+        "LICENSE": "bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e",
+        "SKILL.md": "42afc1a2c7176363b6410cfde06a9fd3e96f5022ba86bdb8de4838ad65c2442d"
+      }
     }
+  ],
+  "firstParty": [
+    "architecture",
+    "debugging",
+    "documentation",
+    "implementation",
+    "integration",
+    "orchestration",
+    "review",
+    "security",
+    "testing",
+    "verification"
   ]
 }

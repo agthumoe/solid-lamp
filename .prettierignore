@@ -6,6 +6,9 @@ pnpm-lock.yaml
 aetherion-os-build-prompt.md
 docs/BUILD_PROMPT.md
 .claude/
+.codex/
+.gemini/
+.worktrees/
 backups/
 evals/brain/vault/
 evals/brain/sources/

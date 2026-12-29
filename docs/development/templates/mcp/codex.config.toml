@@ -1,0 +1,5 @@
+[mcp_servers.example-readonly]
+command = "node"
+args = ["path/to/reviewed-server.ts"]
+# Forwarded by name from the shell; do not write values here.
+env_vars = ["EXAMPLE_TOKEN"]

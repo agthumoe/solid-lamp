@@ -4,16 +4,16 @@ Status: Phase 1+ standard ([#49](https://github.com/agthumoe/solid-lamp/issues/4
 
 ## What to test where
 
-| Level             | Scope                                                              | Tools / doubles                                              | Runs in CI                               |
-| ----------------- | ------------------------------------------------------------------ | ------------------------------------------------------------ | ---------------------------------------- |
-| Unit (most tests) | Domain rules, use cases, nodes, pure helpers, prompt rendering     | In-memory fakes implementing ports; fake clock/ids           | Yes                                      |
-| Contract          | HTTP routes (schema, auth, error envelope, pagination, SSE frames) | `server.inject` with fake use cases or a real test DB        | Yes                                      |
-| Integration       | DB adapters, migrations, transactions, queues                      | Real local Postgres and Redis (Docker), isolated per run     | Yes (service containers, synthetic data) |
-| Component (web)   | Feature components and hooks                                       | Testing Library, MSW or fake fetchers, fresh QueryClient     | Yes                                      |
-| End-to-end (web)  | Critical journeys: login, chat stream, approve/reject              | Playwright against a local stack with a fake inference       | Smoke set                                |
-| Evaluation        | Model/prompt quality, tool safety, retrieval                       | Fixtures in `evals/`; fake gate in CI, local Ollama manually | Structure only                           |
+| Level             | Scope                                                              | Tools / doubles                                                  | Runs in the local gates                    |
+| ----------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------ |
+| Unit (most tests) | Domain rules, use cases, nodes, pure helpers, prompt rendering     | In-memory fakes implementing ports; fake clock/ids               | Yes                                        |
+| Contract          | HTTP routes (schema, auth, error envelope, pagination, SSE frames) | `server.inject` with fake use cases or a real test DB            | Yes                                        |
+| Integration       | DB adapters, migrations, transactions, queues                      | Real local Postgres and Redis (Docker), isolated per run         | Yes (throwaway containers, synthetic data) |
+| Component (web)   | Feature components and hooks                                       | Testing Library, MSW or fake fetchers, fresh QueryClient         | Yes                                        |
+| End-to-end (web)  | Critical journeys: login, chat stream, approve/reject              | Playwright against a local stack with a fake inference           | Smoke set                                  |
+| Evaluation        | Model/prompt quality, tool safety, retrieval                       | Fixtures in `evals/`; fake gate in checks, local Ollama manually | Structure only                             |
 
-**Never in CI:** live Ollama/GPU calls, real WhatsApp/Gmail, private data. Inference in tests always goes through a fake `InferenceClient`.
+**Never in the gates:** live Ollama/GPU calls, real WhatsApp/Gmail, private data. Inference in tests always goes through a fake `InferenceClient`.
 
 ## Rules
 
@@ -42,12 +42,14 @@ Shared fakes for package ports (`FakeInferenceClient`, `FakeClock`) are exported
 
 ## Commands (wired in Phase 1)
 
-| Command         | Runs                                                        |
-| --------------- | ----------------------------------------------------------- |
-| `pnpm test`     | Phase 0 `node:test` suites + Vitest unit/contract/component |
-| `pnpm test:int` | Integration suites (needs local Postgres/Redis)             |
-| `pnpm test:e2e` | Playwright smoke                                            |
-| `pnpm check`    | Lint, typecheck, unit tests, fixture checks, docs, format   |
+| Command               | Runs                                                        |
+| --------------------- | ----------------------------------------------------------- |
+| `pnpm test`           | Phase 0 `node:test` suites + Vitest unit/contract/component |
+| `pnpm test:int`       | Integration suites (needs `AETHERION_TEST_*` URLs)          |
+| `pnpm test:int:local` | The same suites on throwaway containers; skips fail         |
+| `pnpm verify`         | The full push gate ([quality gates](quality-gates.md))      |
+| `pnpm test:e2e`       | Playwright smoke                                            |
+| `pnpm check`          | Lint, typecheck, unit tests, fixture checks, docs, format   |
 
 ## Definition of done for a test suite
 
