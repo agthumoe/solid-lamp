@@ -23,6 +23,7 @@ export interface ChatRequest {
   model: string;
   messages: ChatMessage[];
   tools?: unknown[];
+  format?: unknown;
   think?: boolean;
   options?: Record<string, unknown>;
   keep_alive?: string | number;

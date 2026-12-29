@@ -166,3 +166,11 @@ evals\:domain\:check:
 .PHONY: deps\:audit
 deps\:audit:
 	pnpm deps:audit
+
+.PHONY: bench\:routine
+bench\:routine:
+	pnpm bench:routine
+
+.PHONY: test\:execution
+test\:execution:
+	pnpm test:execution
