@@ -22,6 +22,22 @@ export type Host = {
 const SUBSCRIPTION_ONLY = { ANTHROPIC_API_KEY: '', OPENAI_API_KEY: '', GEMINI_API_KEY: '' };
 // Any metered charge reaches one cent and stops the company; subscription and local use is $0.
 const TRIPWIRE_CENTS = 1;
+// Agents may see each other and hand out tasks. Paperclip's defaults also let every agent resume
+// the others and rewrite their settings, including the sandbox.
+const AGENT_GRANTS = ['agents:read', 'tasks:assign', 'tasks:assign_scope'];
+export const excessGrants = (granted: readonly string[]) =>
+  granted.filter((permission) => !AGENT_GRANTS.includes(permission));
+
+// Paperclip's sandbox proxy, the only way out of it. Codex passes on just the variables named in its
+// settings, so without these its commands cannot reach Paperclip. The proxy applies the allowlist.
+const SANDBOX_PROXY = 'http://127.0.0.1:31337';
+const PROXY_ENV = {
+  HTTP_PROXY: SANDBOX_PROXY,
+  HTTPS_PROXY: SANDBOX_PROXY,
+  http_proxy: SANDBOX_PROXY,
+  https_proxy: SANDBOX_PROXY,
+  NODE_USE_ENV_PROXY: '1',
+};
 const READ_TOOLS = ['Read', 'Glob', 'Grep', 'Bash'];
 
 const confinement = (
@@ -103,7 +119,7 @@ export function adapterFor(
           ],
           command: host.codex,
           dangerouslyBypassApprovalsAndSandbox: false,
-          env: { ...SUBSCRIPTION_ONLY, CODEX_HOME: host.codexHome },
+          env: { ...SUBSCRIPTION_ONLY, ...PROXY_ENV, CODEX_HOME: host.codexHome },
         },
       };
     }

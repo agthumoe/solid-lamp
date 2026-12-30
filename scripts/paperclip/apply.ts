@@ -11,8 +11,8 @@ import { companySchemas } from '@aetherion/paperclip-worker/task-contract';
 import { isPrivateHttpUrl } from '@aetherion/shared';
 import { z } from 'zod';
 
-import { loadOrganization } from './organization.ts';
-import { renderCompany, type Host } from './render.ts';
+import { instructionsFor, loadOrganization } from './organization.ts';
+import { excessGrants, renderCompany, type Host } from './render.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } });
@@ -77,9 +77,12 @@ const call = async <T>(method: string, path: string, schema: z.ZodType<T>, body?
 };
 const named = z.object({ id: z.guid(), name: z.string() });
 const savedAgent = z.object({
-  name: z.string(),
   permissions: z.object({ canCreateAgents: z.boolean() }),
+  access: z.object({ grants: z.array(z.object({ permissionKey: z.string() })) }),
 });
+const grantsOf = ({ access }: z.infer<typeof savedAgent>) =>
+  excessGrants(access.grants.map(({ permissionKey }) => permissionKey));
+const instructionFile = z.object({ content: z.string(), contentHash: z.string() });
 const imported = z.object({
   company: z.object({ id: z.guid() }),
   agents: z.array(
@@ -107,6 +110,18 @@ for (const { company, files } of packages) {
     // Second guard: stops everything at the first metered cent. Subscriptions count as $0.
     budgetMonthlyCents: 1,
   });
+  // The import only warns and keeps the old text when an agent's instructions have changed.
+  for (const { id, name } of await call('GET', `/companies/${target.id}/agents`, z.array(named))) {
+    const agent = company.agents.find((candidate) => candidate.name === name);
+    if (!agent) continue;
+    const content = instructionsFor(root, agent).trim();
+    const path = `/agents/${id}/instructions-bundle/file`;
+    const saved = await call('GET', `${path}?path=AGENTS.md`, instructionFile);
+    if (saved.content !== content)
+      await call('PUT', path, z.unknown(), {
+        ...{ path: 'AGENTS.md', content, baseHash: saved.contentHash },
+      });
+  }
   const result = await call('POST', '/companies/import', imported, {
     source: { type: 'inline', files, expectedFileCount: Object.keys(files).length },
     include: { company: false, agents: true, projects: false, issues: false, skills: false },
@@ -128,16 +143,24 @@ for (const { company, files } of packages) {
     const agent = company.agents.find((candidate) => candidate.slug === slug);
     await allowUnpriced('agent', id, agent?.runtime === 'local');
     // Paperclip ignores the package here: a lead agent may hire until a person turns it off.
-    if (agent?.paperclip_role === 'ceo')
-      await call('PATCH', `/agents/${id}/permissions`, z.unknown(), {
-        canCreateAgents: false,
-        canAssignTasks: true,
+    await call('PATCH', `/agents/${id}/permissions`, z.unknown(), {
+      ...{ canCreateAgents: false, canCreateSkills: false, canAssignTasks: true },
+    });
+    for (const permissionKey of grantsOf(await call('GET', `/agents/${id}`, savedAgent)))
+      await call('PATCH', `/agents/${id}/permission-grants`, z.unknown(), {
+        ...{ permissionKey, enabled: false },
       });
+    const saved = await call('GET', `/agents/${id}`, savedAgent);
+    if (saved.permissions.canCreateAgents || grantsOf(saved).length > 0)
+      throw new Error(`${slug} still has more permissions than it should`);
+    const { content } = await call(
+      'GET',
+      `/agents/${id}/instructions-bundle/file?path=AGENTS.md`,
+      instructionFile,
+    );
+    if (!agent || content !== instructionsFor(root, agent).trim())
+      throw new Error(`${slug} did not get its current instructions`);
   }
-  const saved = await call('GET', `/companies/${target.id}/agents`, z.array(savedAgent));
-  const canHire = saved.filter(({ permissions }) => permissions.canCreateAgents);
-  if (canHire.length > 0)
-    throw new Error(`can still hire: ${canHire.map(({ name }) => name).join(', ')}`);
   for (const schema of companySchemas())
     await call('POST', `/companies/${target.id}/schemas`, z.unknown(), schema);
   console.log(`${company.name}: ${result.agents.length} agents imported, all paused`);
