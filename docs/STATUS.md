@@ -162,6 +162,8 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 
 ## Session log
 
+- 2026-12-30 (#141) — Integrated main and retained gate time limits. The pre-push review exposed stale Paperclip role references. Updated the four planned assignments to use shared skills and preserved the existing roster.
+
 - 2026-12-30 (#141) — Updated BullMQ and lint tooling, refreshed transitive resolutions and verified the combined tree. Both audits cleared and all 25 project checks passed.
 
 - 2026-12-30 (#141) — Verified native discovery, live routing and pinned plugin availability. Fixed interrupted integration startup cleanup. Delivery remains local and uncommitted pending owner authorization.

@@ -83,28 +83,28 @@ companies:
           stage: pilot,
           source: role,
         }
-      - {
-          slug: tester,
-          name: Tester,
-          department: engineering,
-          paperclip_role: qa,
-          reports_to: engineering-manager,
-          runtime: codex,
-          access: write,
-          stage: planned,
-          source: role,
-        }
-      - {
-          slug: debugger,
-          name: Debugger,
-          department: engineering,
-          paperclip_role: engineer,
-          reports_to: engineering-manager,
-          runtime: claude,
-          access: write,
-          stage: planned,
-          source: role,
-        }
+      - slug: tester
+        name: Tester
+        department: engineering
+        paperclip_role: qa
+        reports_to: engineering-manager
+        runtime: codex
+        access: write
+        stage: planned
+        source: proposed
+        instructions: >-
+          Read AGENTS.md first. Write tests only. Follow .agents/skills/testing/SKILL.md. Reproduce failures and report coverage, results and skips.
+      - slug: debugger
+        name: Debugger
+        department: engineering
+        paperclip_role: engineer
+        reports_to: engineering-manager
+        runtime: claude
+        access: write
+        stage: planned
+        source: proposed
+        instructions: >-
+          Read AGENTS.md first. Follow .agents/skills/debugging/SKILL.md. Trace the first wrong state and report the evidence. Edit only when assigned a fix.
       - {
           slug: reviewer,
           name: Reviewer,
@@ -138,28 +138,28 @@ companies:
           stage: pilot,
           source: role,
         }
-      - {
-          slug: integrator,
-          name: Integrator,
-          department: engineering,
-          paperclip_role: devops,
-          reports_to: engineering-manager,
-          runtime: claude,
-          access: write,
-          stage: planned,
-          source: role,
-        }
-      - {
-          slug: documentarian,
-          name: Documentarian,
-          department: engineering,
-          paperclip_role: engineer,
-          reports_to: engineering-manager,
-          runtime: gemini,
-          access: write,
-          stage: planned,
-          source: role,
-        }
+      - slug: integrator
+        name: Integrator
+        department: engineering
+        paperclip_role: devops
+        reports_to: engineering-manager
+        runtime: claude
+        access: write
+        stage: planned
+        source: proposed
+        instructions: >-
+          Read AGENTS.md first. Follow .agents/skills/integration/SKILL.md. Combine reviewed changes in the assigned integration worktree. Report conflicts and checks. Leave publication to the owner.
+      - slug: documentarian
+        name: Documentarian
+        department: engineering
+        paperclip_role: engineer
+        reports_to: engineering-manager
+        runtime: gemini
+        access: write
+        stage: planned
+        source: proposed
+        instructions: >-
+          Read AGENTS.md first. Edit documentation only. Follow .agents/skills/documentation/SKILL.md. Verify claims and report discrepancies.
   - slug: aetherion-personal
     name: Aetherion Personal
     description: Personal operations. Local models only.

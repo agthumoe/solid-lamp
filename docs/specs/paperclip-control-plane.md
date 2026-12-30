@@ -14,7 +14,7 @@ Paperclip owns the organization: agents, reporting lines, tasks, assignments, de
 | `scripts/paperclip/`                    | Validates the file, renders Paperclip's package format, applies it               |
 | `apps/paperclip-worker`                 | One process per wake: takes one task, runs it on local models, reports and exits |
 
-Engineering agents take their instructions from `.agents/agents/`; nothing is copied. The personal agents come from `BUILD_PROMPT.md` section 9. Agents marked `source: proposed` are not in an owner document and need checking against the 2.0 master plan, which is not in the repository.
+Paperclip reads native role instructions from `.agents/agents/` when the names match. The four planned assignments for testing, debugging, integration and documentation refer directly to shared skills in the organization file. This preserves the existing Paperclip identities after native role consolidation. The personal agents come from `BUILD_PROMPT.md` section 9. Agents marked `source: proposed` are not in an owner document and need checking against the 2.0 master plan, which is not in the repository.
 
 ## Two companies
 
