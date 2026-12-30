@@ -46,7 +46,8 @@ if (resolve(host.codexHome) === resolve(ownerCodexHome))
 if (!existsSync(join(host.codexHome, 'auth.json')))
   console.log(`Codex agents cannot run yet: no sign-in in ${host.codexHome}`);
 
-const base = process.env.PAPERCLIP_API_URL ?? 'http://127.0.0.1:3100';
+// The same address the Paperclip CLI stores its sign-in under.
+const base = process.env.PAPERCLIP_API_URL ?? 'http://localhost:3100';
 if (!isPrivateHttpUrl(base)) throw new Error('PAPERCLIP_API_URL must be loopback or Tailscale');
 const store = z
   .object({ credentials: z.record(z.string(), z.object({ token: z.string().min(1) })) })
