@@ -13,6 +13,8 @@ export type Host = {
   readonly node: string;
   // The real Codex binary: the usual link points outside the sandbox, where it cannot start.
   readonly codex: string;
+  // The agents' own Codex sign-in. Writable in their sandbox, so never the owner's ~/.codex.
+  readonly codexHome: string;
   // Holds AETHERION_INFERENCE_SECRET, so the secret is never stored in Paperclip.
   readonly inferenceEnvFile: string;
 };
@@ -93,7 +95,7 @@ export function adapterFor(
           ...confinement(host, ['chatgpt.com', 'auth.openai.com'], [host.codex]),
           command: host.codex,
           dangerouslyBypassApprovalsAndSandbox: false,
-          env: SUBSCRIPTION_ONLY,
+          env: { ...SUBSCRIPTION_ONLY, CODEX_HOME: host.codexHome },
         },
       };
     case 'gemini':

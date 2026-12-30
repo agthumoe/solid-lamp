@@ -23,6 +23,7 @@ const host: Host = {
   node: process.execPath,
   // Resolved now, so apply again after a Codex update.
   codex: realpathSync(process.env.AETHERION_CODEX ?? join(homedir(), '.local/bin/codex')),
+  codexHome: process.env.AETHERION_CODEX_HOME ?? join(data, 'codex-agents'),
   inferenceEnvFile:
     process.env.AETHERION_INFERENCE_ENV_FILE ?? join(homedir(), '.config/aetherion/inference.env'),
 };
@@ -39,6 +40,11 @@ if (values['dry-run']) {
 }
 for (const path of [host.workspace, host.inferenceEnvFile])
   if (!existsSync(path)) throw new Error(`missing on this host: ${path}`);
+const ownerCodexHome = process.env.CODEX_HOME ?? join(homedir(), '.codex');
+if (resolve(host.codexHome) === resolve(ownerCodexHome))
+  throw new Error('AETHERION_CODEX_HOME must not be your own Codex folder');
+if (!existsSync(join(host.codexHome, 'auth.json')))
+  console.log(`Codex agents cannot run yet: no sign-in in ${host.codexHome}`);
 
 const base = process.env.PAPERCLIP_API_URL ?? 'http://127.0.0.1:3100';
 if (!isPrivateHttpUrl(base)) throw new Error('PAPERCLIP_API_URL must be loopback or Tailscale');

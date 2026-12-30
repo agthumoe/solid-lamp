@@ -14,6 +14,7 @@ const host: Host = {
   workspace: '/srv/workspace',
   node: '/opt/node/bin/node',
   codex: '/opt/codex/bin/codex',
+  codexHome: '/srv/private/codex-agents',
   inferenceEnvFile: '/srv/private/inference.env',
 };
 const company = (change: (agents: Record<string, unknown>[]) => void, classes = ['public']) => {
@@ -90,6 +91,16 @@ await test('the Codex program folder is readable inside the sandbox', () => {
     { path: '/opt/node', access: 'ro' },
     { path: '/opt/codex', access: 'ro' },
   ]);
+});
+
+await test('Codex agents use their own sign-in; other agents are not given it', () => {
+  for (const org of companies)
+    for (const agent of org.agents) {
+      const config = JSON.stringify(adapterFor(agent, org, 'x', host).config);
+      const own = config.includes('"CODEX_HOME":"/srv/private/codex-agents"');
+      assert.equal(own, agent.runtime === 'codex', agent.slug);
+      assert.equal(config.includes('codex-agents'), agent.runtime === 'codex', agent.slug);
+    }
 });
 
 await test('Gemini agents never run with blanket approval', () => {
