@@ -7,7 +7,7 @@
     "@aetherion/brain": "workspace:*",
     "@aetherion/llm": "workspace:*",
     "@aetherion/shared": "workspace:*",
-    "bullmq": "6.3.10",
+    "bullmq": "6.7.1",
     "ioredis": "6.0.0",
     "postgres": "3.4.9"
   },
