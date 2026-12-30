@@ -19,6 +19,7 @@ function walk(directory: string): string[] {
   });
 }
 const lock = readSkillLock(root);
+problems.push(...governanceProblems(root, lock));
 const authored = [
   ...walk(join(root, 'docs')).filter((path) => extname(path) === '.md'),
   ...lock.firstParty.map((name) => join(root, '.agents/skills', name, 'SKILL.md')),
@@ -41,7 +42,6 @@ for (const file of authored) {
     if (!existsSync(target)) problems.push(`${relative(root, file)}: broken link ${link}`);
   }
 }
-problems.push(...governanceProblems(root, lock));
 for (const skill of lock.skills) {
   if (!/^[a-f0-9]{40}$/.test(skill.commit)) problems.push(`${skill.name}: unpinned commit`);
   const base = resolve(root, skill.directory);

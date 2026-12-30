@@ -17,3 +17,5 @@ description: Implement a scoped, issue-linked change in this repository. Use whe
 Do not widen scope silently. Raise a separate issue for what you find on the way.
 
 Stack guides, when relevant: [React](../react-best-practices/SKILL.md), [composition](../composition-patterns/SKILL.md), [Postgres](../supabase-postgres-best-practices/SKILL.md).
+
+Model invalid states out of the domain. Validate once per trust boundary. Give mutable state one owner. Make retryable writes idempotent and retry only transient failures. Preserve errors and cancellation. Before adding a factory, wrapper or shared utility, identify the real boundary or repeated need. Remove dead paths after migrating internal callers.

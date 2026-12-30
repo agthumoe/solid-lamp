@@ -55,3 +55,18 @@ Not verified:
 2. Remove `.github/workflows/checks.yml` and `audit.yml` in a second commit.
 3. Remove only the required `compliance` status check from `main`. Read the protection back and confirm that the pull request, conversation, administrator, force-push and deletion rules are unchanged.
 4. The owner merges.
+
+## Adaptive development sessions (#141, 2026-12-30)
+
+Keep the native lead and one orchestration skill. A local edit needs only a developer and checks. A contract change needs design and independent review. Consequential work also needs specialist evidence and owner approval. Test missing roles, unavailable skills, tool limits and adapter drift. Preserve application behavior, hosted checks pending transition, existing pins and the local-only inference boundary.
+
+Evidence on 2026-12-30 with Node 24.22.1 and pnpm 11.17.0 on the #141 worktree:
+
+- Baseline `pnpm check` passed with loopback. The updated tree passed all 25 steps of `pnpm verify`, including disposable integration services. Seven adapter tests passed, including a previously missed secondary skill.
+- Codex 0.180.0 reported 22 repository skills with zero discovery errors via app-server skills/list. Native architect and reviewer sessions read assigned guidance. Claude Code 2.1.358 listed six roles in /context and 14 skills in /skills with project settings. No Claude model task, plugin installation, live Gemini or Antigravity delegation tested.
+- A read-only routing exercise classified a local typo as direct work plus checks and a shared migration as design, implementation, independent review and verification. Irreversible changes additionally require specialist review and human approval. No concurrent application writers were started.
+- `pnpm run deps:audit` failed separately with one critical and three high advisories in cross-spawn and body-parser, 14 moderate and six low. No dependency change. Four scoped no-control-regex directives cover intentional control character handling. No TypeScript ignores found.
+
+## Independent validation (#141)
+
+Separate captured native outputs from deterministic fixture checks. Verify isolation using disposable worktrees. Restrict reviewer tools, reject unresolvable skill preloads and protect synchronization destinations. Keep hosted checks and dependencies unchanged.

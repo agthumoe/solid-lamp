@@ -13,13 +13,46 @@ const skillMeta = z.object({ name: z.string(), description: z.string().min(20).m
 const names = (path: string) => (existsSync(path) ? readdirSync(path).sort() : []);
 
 /** Every generated adapter file, keyed by path relative to the repository root. */
-export function expectedAdapters(root: string): Record<string, string> {
-  return Object.assign(
-    {},
-    ...names(join(root, AGENTS)).map((file) =>
-      renderAdapters(parseAgent(file, readFileSync(join(root, AGENTS, file), 'utf8'))),
-    ),
-  ) as Record<string, string>;
+export function expectedAdapters(root: string, lock: SkillLock): Record<string, string> {
+  const linked = linkedSkills(lock);
+  for (const dir of ['.agents', AGENTS, SKILLS]) {
+    if (!lstatSync(join(root, dir)).isDirectory()) throw new Error('Unsafe source ' + dir);
+  }
+  for (const directory of [
+    ...lock.firstParty.map((name) => join(SKILLS, name)),
+    ...lock.skills.map((skill) => skill.directory),
+  ]) {
+    if (
+      !lstatSync(join(root, directory)).isDirectory() ||
+      !lstatSync(join(root, directory, 'SKILL.md')).isFile()
+    )
+      throw new Error('Unsafe skill source ' + directory);
+  }
+  for (const dir of [...ADAPTER_DIRECTORIES, '.claude/skills']) {
+    for (const part of [dir.split('/')[0] ?? '', dir]) {
+      const stat = lstatSync(join(root, part), { throwIfNoEntry: false });
+      if (stat && !stat.isDirectory()) throw new Error('Unsafe output directory ' + part);
+    }
+  }
+  for (const name of linked) {
+    const stat = lstatSync(join(root, '.claude/skills', name), { throwIfNoEntry: false });
+    if (stat && !stat.isSymbolicLink()) throw new Error('Unsafe skill destination ' + name);
+  }
+  const adapters: Record<string, string> = {};
+  for (const file of names(join(root, AGENTS))) {
+    if (!lstatSync(join(root, AGENTS, file)).isFile())
+      throw new Error('Unsafe agent source ' + file);
+    const agent = parseAgent(file, readFileSync(join(root, AGENTS, file), 'utf8'));
+    for (const skill of agent.skills)
+      if (!linked.includes(skill)) throw new Error(file + ': unknown project skill ' + skill);
+    Object.assign(adapters, renderAdapters(agent));
+  }
+  for (const path of Object.keys(adapters)) {
+    const stat = lstatSync(join(root, path), { throwIfNoEntry: false });
+    if (stat && (!stat.isFile() || stat.nlink !== 1))
+      throw new Error('Unsafe adapter destination ' + path);
+  }
+  return adapters;
 }
 
 /** Files in the adapter directories that no canonical agent generates. */
@@ -34,10 +67,6 @@ export type SkillLock = Readonly<{
   skills: readonly Readonly<{ directory: string; repository: string }>[];
 }>;
 
-/**
- * Claude Code reads only `.claude/skills`, so each skill is linked there. The pstack subset is
- * not: Claude Code gets the complete pstack from its official plugin.
- */
 export const linkedSkills = (lock: SkillLock): string[] =>
   [
     ...lock.firstParty,
@@ -48,7 +77,7 @@ export const linkedSkills = (lock: SkillLock): string[] =>
 
 export function governanceProblems(root: string, lock: SkillLock): string[] {
   const problems: string[] = [];
-  const expected = expectedAdapters(root);
+  const expected = expectedAdapters(root, lock);
   for (const [path, content] of Object.entries(expected))
     if (!existsSync(join(root, path)) || readFileSync(join(root, path), 'utf8') !== content)
       problems.push(`${path}: out of date, run pnpm agents:sync`);

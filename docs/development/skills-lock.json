@@ -271,6 +271,7 @@
     "documentation",
     "implementation",
     "integration",
+    "no-comments",
     "orchestration",
     "review",
     "security",

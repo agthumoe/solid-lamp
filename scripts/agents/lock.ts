@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 const schema = z.object({
-  firstParty: z.array(z.string()),
+  firstParty: z.array(z.string().regex(/^[a-z][a-z0-9-]*$/)),
   skills: z.array(
     z.object({
       name: z.string(),
-      directory: z.string(),
+      directory: z.string().regex(/^\.agents\/skills\/[a-z][a-z0-9-]*$/),
       repository: z.string(),
       commit: z.string(),
       licenseFile: z.string().optional(),

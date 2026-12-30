@@ -5,12 +5,14 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-12-30 (Claude Code, time limits for gates and tests under #141)
+**Last updated:** 2026-12-30 (Codex, delivery under #141)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
 
 ## Now
+
+- [Governance acceptance](reviews/governance-7584cfd.md) and [dependency remediation](reviews/dependency-remediation.md) under #141 cover native routing, interrupted startup cleanup and the audit fixes. Native Windows execution remains untested.
 
 - **Time limits, [#141](https://github.com/agthumoe/solid-lamp/issues/141), branch `chore/141-command-time-limits`, delivered by its own PR:** stuck gate steps and tests are cancelled and reported ([limits](development/quality-gates.md#time-limits)); AGENTS.md tells agents to cancel and fix instead of waiting.
 - **Paperclip control plane, [#144](https://github.com/agthumoe/solid-lamp/issues/144), merged in PR #145:** organization definitions, `pnpm paperclip:apply` and `apps/paperclip-worker` ([spec with live results](specs/paperclip-control-plane.md), [ADR 0010](adr/0010-paperclip-control-plane.md), proposed). Local and Claude Code agents and a multi-agent workflow ran on a throwaway instance.
@@ -19,7 +21,7 @@
   - **Blocked on owner:** Google sign-in for Gemini; the 2.0 master plan for the role list.
 - **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), merged in PR #143:** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
   - **Open:** `pnpm bench:routine` ran on 2026-12-29 (merged in PR #146): `qwen3.5:9b` passed all seven task types, `qwen3.5:4b` failed classification, so bindings stay. The samples are small (five per type). The router's coding-agent adapters have only run against fake processes.
-- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, ten project skills, nine subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Merged in PR #143. Still to do: retire hosted CI and the required `compliance` check.
+- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, eleven project skills, six subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Merged in PR #143. Still to do: retire hosted CI and the required `compliance` check.
 - **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
 - **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
 - **Aetherion 2.0** (OpenClaw, n8n and the overall migration) is not designed. Its master plan and migration ADR are not in the repository.
@@ -102,10 +104,10 @@ These entries were current when written. The section above replaces them.
 
 ## Next (in order)
 
-1. Owner review and merge of [#141](https://github.com/agthumoe/solid-lamp/issues/141), then remove the required `compliance` check as described in the spec.
+1. Compare hosted and local verification for [#141](https://github.com/agthumoe/solid-lamp/issues/141), before retiring workflows and removing the required `compliance` check as described in the spec.
 2. [#94](https://github.com/agthumoe/solid-lamp/issues/94): admin command to create, gate and promote an embedding version, with selection backfill.
 3. Remaining Phase 2 evidence: token calibration [#90](https://github.com/agthumoe/solid-lamp/issues/90), real-model latency [#93](https://github.com/agthumoe/solid-lamp/issues/93), evaluation and safety gate [#98](https://github.com/agthumoe/solid-lamp/issues/98). Check whether [#89](https://github.com/agthumoe/solid-lamp/issues/89) can be closed.
-4. Fix the high and critical advisories that `pnpm run deps:audit` reports. The scheduled audit had failed since at least 2026-10-26.
+4. Continue weekly dependency audits and repeat them after lockfile changes.
 5. Real-vault ingest and acceptance [#99](https://github.com/agthumoe/solid-lamp/issues/99), after decisions D1 and D2.
 6. Aetherion 2.0 migration ADR, once its master plan is available.
 
@@ -117,7 +119,7 @@ These entries were current when written. The section above replaces them.
 | 4   | Confirm how Tailscale is installed before Phase 4 remote access. Docker engine/compose and the owner's `.env`/database setup passed the Phase 1 audit. | Keep services on loopback; remote access waits for Phase 4 |
 | 6   | Personal vs business/entity accounting; investment scope and data sources                                                                              | Synthetic read-only evaluation; no private ingestion       |
 | P2  | Decisions D1–D5 in the [brain spec](specs/brain.md); D2 is a separate, explicit approval to read the real vault                                        | Synthetic work only                                        |
-| G1  | Merge #141 and remove the required hosted check                                                                                                        | Hosted CI stays as it is                                   |
+| G1  | Authorize hosted check retirement separately                                                                                                           | Hosted CI stays as it is                                   |
 | V1  | Add `docs/AETHERION_V2_MASTER_PLAN.md` and accept a migration ADR                                                                                      | No 2.0 design or integration work                          |
 | V2  | Is the current host (native Linux, 30 GiB RAM) a replacement for the WSL2 machine in HARDWARE.md?                                                      | HARDWARE.md stays as written                               |
 | V3  | Antigravity CLI or Gemini CLI as the Google runtime                                                                                                    | Adapters for both                                          |
@@ -159,6 +161,16 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 - **Only one benchmark at a time.** Each run calls `unloadAll()`, so concurrent runs evict each other's models and corrupt the timings. Check `pgrep -af '^node scripts/bench/models.ts'` first (an unanchored pattern also matches the shell running the check).
 
 ## Session log
+
+- 2026-12-30 (#141) — Integrated main and retained gate time limits. The pre-push review exposed stale Paperclip role references. Updated the four planned assignments to use shared skills and preserved the existing roster.
+
+- 2026-12-30 (#141) — Updated BullMQ and lint tooling, refreshed transitive resolutions and verified the combined tree. Both audits cleared and all 25 project checks passed.
+
+- 2026-12-30 (#141) — Verified native discovery, live routing and pinned plugin availability. Fixed interrupted integration startup cleanup. Delivery remains local and uncommitted pending owner authorization.
+
+- 2026-12-30 (#141) — Compared native solo and reviewed outputs, tested two correction rounds and disposable worktrees, hardened adapter synchronization. Remediation issue proposed in the evaluation. Audit still fails. No GitHub writes.
+
+- 2026-12-30 (#141) — Consolidated six native roles, adaptive lead routing and scoped comment review. Verified native Claude discovery and Codex skill loading. Dependency audit still blocked by cross-spawn and body-parser advisories. No publication or CI retirement.
 
 | Date       | Agent       | Summary                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

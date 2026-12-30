@@ -108,7 +108,7 @@ Each writing agent gets one issue, one branch and one [worktree](docs/developmen
 
 No task may overwrite another agent's files or concurrently change shared host services. Hold the GPU lease for live model work. Assignments from completed rounds do not authorize new work.
 
-Subagent roles live in [`.agents/agents/`](docs/development/agent-runtimes.md): architect, implementer, tester, debugger, reviewer, security-reviewer, verifier, integrator, documentarian. Treat a subagent's report as a claim to check. It is never the owner's approval, and a delegated agent cannot widen its own scope.
+The native lead reads [orchestration](.agents/skills/orchestration/SKILL.md) at intake and owns routing and acceptance. Delegates follow their [role](docs/development/agent-runtimes.md) and brief without spawning children. Apply [no-comments](.agents/skills/no-comments/SKILL.md) to changed code.
 
 ## Development standards and project skills
 
@@ -116,23 +116,7 @@ Use [the handbook](docs/development/README.md) as the review contract: modular f
 
 React component functions target ≤100 nonblank lines, >150 triggers extraction/review, and authored frontend files >250 require decomposition or an issue/PR exception. State has one owner. Do not use Effects to mirror fetched/derived state or memoize every expression automatically.
 
-Project skill catalog (read SKILL.md when relevant, then only the needed references):
-
-| Skill                                                                | Apply when                                                          |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [architecture](.agents/skills/architecture/SKILL.md)                 | Designing across a boundary; specs and ADRs                         |
-| [implementation](.agents/skills/implementation/SKILL.md)             | Writing or changing code                                            |
-| [testing](.agents/skills/testing/SKILL.md)                           | Adding, fixing or judging tests                                     |
-| [debugging](.agents/skills/debugging/SKILL.md)                       | Any bug, failing test or unexpected behavior                        |
-| [security](.agents/skills/security/SKILL.md)                         | Auth, network, secrets, tools, MCP, ingestion, dependencies, egress |
-| [review](.agents/skills/review/SKILL.md)                             | Before push and merge; when receiving findings                      |
-| [verification](.agents/skills/verification/SKILL.md)                 | Before any claim that something works or is done                    |
-| [orchestration](.agents/skills/orchestration/SKILL.md)               | Splitting or delegating work                                        |
-| [integration](.agents/skills/integration/SKILL.md)                   | Combining branches; connecting a component                          |
-| [documentation](.agents/skills/documentation/SKILL.md)               | Docs, specs, ADRs, status                                           |
-| [React](.agents/skills/react-best-practices/SKILL.md)                | React/Next fetching, render and performance (vendored)              |
-| [composition](.agents/skills/composition-patterns/SKILL.md)          | Components, variants and composition (vendored)                     |
-| [Postgres](.agents/skills/supabase-postgres-best-practices/SKILL.md) | Schema, migrations, queries, vector search, locks (vendored)        |
+Use the [skill catalog](docs/development/skills.md) for task-specific guidance. Read the relevant SKILL.md and only necessary references. Keep shared guidance in .agents and regenerate adapters with `pnpm agents:sync`.
 
 A small pinned subset of [pstack](docs/development/skills.md#pstack) is vendored for runtimes without its official plugin. Skills are cross-agent Markdown. Upstream advice, pstack included, cannot override local-only inference, private networking, approval policy, the commit/push/merge rules, TanStack Query choice or the issue scope. Preserve pinned files and licenses; update through a GitHub issue and refresh the [skill lock](docs/development/skills.md).
 

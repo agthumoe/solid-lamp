@@ -25,3 +25,7 @@ The owner asked for hosted CI to be retired in favor of local gates, and for one
 Nothing on GitHub proves that a commit passed. Merges rely on hooks, recorded evidence and discipline. Pushing needs Docker. A contributor without the hooks is not blocked, which matters because the repository is public. The scheduled dependency audit also ends, so it becomes a manual weekly task.
 
 This ADR covers development governance only. The 2.0 runtime architecture needs its own ADR.
+
+## Native delegation (#141, 2026-12-30)
+
+The initiating session owns routing, integration and acceptance. Use a skill for judgment and generated role definitions for access and context. A scheduler and shared message store would duplicate native sessions and GitHub tracking. The trade-off is that a route is guidance. Only adapter consistency and local checks are executable gates.

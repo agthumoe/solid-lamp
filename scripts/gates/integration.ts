@@ -58,16 +58,29 @@ export async function runIntegration(): Promise<StepResult> {
   if (command === undefined) throw new Error('missing package script test:int');
   const containers: string[] = [];
   const password = randomBytes(16).toString('hex');
+  let pending: Promise<string> | undefined;
+  let interrupted = false;
+  const launch = async (image: string, port: number, env: readonly string[]) => {
+    pending = start(image, port, env);
+    const id = await pending;
+    containers.push(id);
+    pending = undefined;
+    if (interrupted) throw new Error('Integration startup interrupted');
+    return id;
+  };
   const cleanup = async () => {
     const ids = containers.splice(0);
     if (ids.length > 0) await docker('rm', '--force', '--volumes', ...ids);
   };
-  const release = onInterrupt(cleanup);
+  const release = onInterrupt(async () => {
+    interrupted = true;
+    await pending?.catch(() => undefined);
+    await cleanup();
+  });
   try {
-    const postgres = await start(POSTGRES, 5432, [`POSTGRES_PASSWORD=${password}`]);
-    containers.push(postgres);
-    const redis = await start(REDIS, 6379, []);
-    containers.push(redis);
+    const postgres = await launch(POSTGRES, 5432, [`POSTGRES_PASSWORD=${password}`]);
+    const redis = await launch(REDIS, 6379, []);
+
     // Over TCP: the image's init phase listens on the Unix socket only, before the real start.
     await waitFor(postgres, ['pg_isready', '--host', '127.0.0.1', '--username', 'postgres']);
     await waitFor(redis, ['redis-cli', 'ping']);
@@ -93,7 +106,7 @@ export async function runIntegration(): Promise<StepResult> {
     const output = `Integration tests could not run (they need Docker): ${error instanceof Error ? error.message : String(error)}`;
     return { name, ok: false, output, ms: Math.round(performance.now() - started) };
   } finally {
-    await cleanup();
+    if (!interrupted) await cleanup();
     release();
   }
 }

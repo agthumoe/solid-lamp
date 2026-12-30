@@ -1,6 +1,6 @@
 # Project skills and reference provenance
 
-Tracking: [#1](https://github.com/agthumoe/solid-lamp/issues/1). Installed project-wide under `.agents/skills`; agents that do not auto-discover this path must follow the explicit catalog in AGENTS. Newly installed skills are available to Codex on the next turn; the three SKILL.md files were read during installation and applied to this handbook's design.
+Tracking: [#1](https://github.com/agthumoe/solid-lamp/issues/1). Installed project-wide under `.agents/skills`; agents that do not auto-discover this path can read the canonical files directly. Restart and check native discovery after changes; the three SKILL.md files were read during installation and applied to this handbook's design.
 
 | Skill                            | Upstream/path                                                                                                | Pinned commit                              | License                         | Apply for                                           |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------- | --------------------------------------------------- |
@@ -16,14 +16,18 @@ Updates need a GitHub task, new immutable upstream commit, diff/license review, 
 
 ## First-party skills
 
-Ten skills are written for this repository: architecture, implementation, testing, debugging, security, review, verification, orchestration, integration and documentation. They are listed under `firstParty` in `skills-lock.json` and are not hashed, because Git history is their provenance. `pnpm docs:check` rejects any directory in `.agents/skills` that is in neither list, and checks their frontmatter and links.
+Eleven skills are written for this repository: architecture, implementation, testing, debugging, security, review, verification, orchestration, integration, no-comments and documentation. They are listed under `firstParty` in `skills-lock.json` and are not hashed, because Git history is their provenance. `pnpm docs:check` rejects any directory in `.agents/skills` that is in neither list, and checks their frontmatter and links.
 
 ## pstack
 
 [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan, MIT. Upstream officially supports Cursor and Claude Code.
 
-- **Claude Code:** `.claude/settings.json` enables the official `pstack@cursor-plugins` plugin with the marketplace pinned to the commit in `skills-lock.json`. It loads after you trust the folder, and pinning by commit needs Claude Code 2.1.324 or later. At the pinned commit the package has no hooks or MCP servers.
-- **Codex, Antigravity and Gemini CLI:** eight self-contained skills are vendored unmodified with their license: `tdd`, `why`, and the principles for proving work, root causes, verifiable units, boundaries, subtraction and behavior tests. The rest depends on multi-model orchestration or repeats a project skill.
+- **Claude Code:** `.claude/settings.json` enables the official `pstack@cursor-plugins` plugin with the marketplace pinned to the commit in `skills-lock.json`. Confirm installation in the client. Pinning by commit needs Claude Code 2.1.324 or later. At the pinned commit the package has no hooks or MCP servers.
+- **Codex, Antigravity and Gemini CLI:** eight self-contained skills are vendored unmodified with their license: `tdd`, `why`, and the principles for proving work, root causes, verifiable units, boundaries, subtraction and behavior tests. The lead uses native delegation.
+
+Audit reference [upstream af458a9](https://github.com/cursor/plugins/tree/af458a9b16b38f5777f6961c27cd628910380dfa/pstack). Keep the existing MIT license and pin in the lock. The repository's orchestration skill covers poteto-mode, how, arena, swarm, interrogate, correct and reflect. Architecture and review cover trade-offs and blast radius. The scoped no-comments review replaces comment-sicko. Apply unslop and no-prose by trimming handoffs and turning repeated rules into tests. No external setup or model assignment is needed.
+
+Project settings request the plugin. Each clone still needs an installed copy or a one-session load. After reviewing and trusting the pinned marketplace, use `claude plugin install pstack@cursor-plugins --scope project` if installation is authorized. This uses the local plugin cache. For [session-only use](https://code.claude.com/docs/en/discover-plugins), point `claude --plugin-dir` at `harness/pstack/claude-code` in the verified upstream checkout at `3f7f415a493a0d5d42c8a178469f0146e8e7f6a1`. Check the manifest with `claude plugin validate <directory>`. The eight matching skills disable automatic model invocation. Use explicit commands such as `/pstack:tdd`. Without the plugin the native project roles and local orchestration still work. Read the pinned Markdown directly for optional guidance.
 
 Project overrides: no playbook may push, merge, babysit a PR or run unattended without the owner's authorization. Do not run `setup-pstack` for this project, since it assigns cloud models in user-level files. Where `tdd` allows leaving out a regression test, the [testing standard](testing.md) still applies. Update the plugin commit and the vendored files together.
 
