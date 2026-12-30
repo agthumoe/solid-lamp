@@ -15,6 +15,8 @@ description: Find the root cause of a bug, failing test, flaky check or unexpect
 
 After three failed fixes, stop and question the design with the owner.
 
+**Stuck command or test:** do not keep waiting. Cancel it with its children, then read its last output to see which step or test it stopped in. Usual causes here: a VPN that blocks local network traffic (containers start but never answer), Docker or Ollama not running, a held GPU lease, a prompt waiting for input, or a handle left open by a test. Fix the cause, then rerun with a time limit.
+
 Local aids: `pnpm run doctor` is read-only; request and job IDs correlate logs ([operations](../../../docs/development/operations.md)). Do not log prompts, note text or secrets to debug. For a flaky test, find the race; do not add a retry or sleep.
 
 Related: [fix root causes](../principle-fix-root-causes/SKILL.md), [why it is this way](../why/SKILL.md).
