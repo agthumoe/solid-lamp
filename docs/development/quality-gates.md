@@ -1,6 +1,6 @@
 # Local quality gates
 
-Tracking: [#141](https://github.com/agthumoe/solid-lamp/issues/141). Decision: [ADR 0008](../adr/0008-local-gates-and-portable-agents.md). These local hooks are bypassable. Hosted compliance and dependency audit workflows remain pending the approved transition. TypeScript runs directly under Node 24, with no separate build artifact.
+Tracking: [#141](https://github.com/agthumoe/solid-lamp/issues/141). Decision: [ADR 0008](../adr/0008-local-gates-and-portable-agents.md). These local hooks are bypassable. GitHub Actions is disabled. Run verification locally before publishing changes. TypeScript runs directly under Node 24, with no separate build artifact.
 
 | Gate                | Runs                                                                                                                      | Typical time   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -59,4 +59,4 @@ The slowest step takes about 15 seconds, so reaching a limit means stuck, not sl
 
 ## Recovery
 
-Revert the change that retired the workflows, then add the `compliance` status check back to the `main` branch protection. The workflows remain in Git history.
+With owner approval, restore the workflow files, enable GitHub Actions, verify a successful run and restore the required `compliance` check on `main`. The workflows remain in Git history.

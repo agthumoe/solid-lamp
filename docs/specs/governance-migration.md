@@ -49,12 +49,9 @@ Not verified:
 - The MCP templates against a live client.
 - `pnpm run deps:audit` fails: 1 critical and 3 high advisories, all present before this change. It is not part of the push gate, as it was never a required hosted check.
 
-## Remaining steps, in order
+## Local verification transition
 
-1. Push the branch with the hosted workflows still present, and compare the hosted `compliance` result with `pnpm verify` on the same commit.
-2. Remove `.github/workflows/checks.yml` and `audit.yml` in a second commit.
-3. Remove only the required `compliance` status check from `main`. Read the protection back and confirm that the pull request, conversation, administrator, force-push and deletion rules are unchanged.
-4. The owner merges.
+On 2026-12-30 the owner authorized disabling GitHub Actions. The push gate passed all 27 steps on `1cafd8d`. The hosted checks were still queued when Actions was disabled, so a same-commit comparison was unavailable. The sole required status check was removed. GitHub confirmed that PR requirements, administrator enforcement and conversation resolution remain enabled, with force pushes and deletion disallowed. PR #149 merged as `505b168`. The follow-up removes the workflow files. Run the dependency audit locally after lockfile changes and weekly.
 
 ## Adaptive development sessions (#141, 2026-12-30)
 

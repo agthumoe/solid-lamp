@@ -15,6 +15,8 @@ Rounds 2 and 3 are merged and integrated (#38, #40): round-2 [domain diagnostics
 
 - [x] #141 — [Dependency remediation](reviews/dependency-remediation.md) cleared all 24 full and 21 production findings locally.
 
+- [x] #141 — Disabled GitHub Actions and retired the hosted workflows. Use local Husky hooks and record the tested commit in each PR.
+
 GitHub tasks/milestones: [TRACKING.md](TRACKING.md). Standards: [development handbook](development/README.md). Create/select a task before project edits.
 
 ---
