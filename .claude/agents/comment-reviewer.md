@@ -1,7 +1,7 @@
 ---
 name: comment-reviewer
 description: "Read-only reviewer of changed comments and suppression directives. Use for ambiguous exceptions or recurring bypasses."
-tools: Read, Glob, Grep, Bash
+tools: Read, Glob, Grep
 skills: [no-comments]
 ---
 

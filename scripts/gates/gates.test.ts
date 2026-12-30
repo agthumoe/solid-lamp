@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import { expandScript, pushProblems, skippedTests } from './plan.ts';
@@ -69,5 +73,38 @@ void test('hook-only git variables do not reach the steps', () => {
     assert.equal(stepEnv().GIT_DIR, undefined);
   } finally {
     delete process.env.GIT_DIR;
+  }
+});
+
+void test('an interrupt during container startup cleans up the pending launch', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-interrupt-'));
+  try {
+    writeFileSync(
+      join(dir, 'docker'),
+      `#!/bin/sh
+case "$1" in
+ run)
+   kill -TERM "$PPID"
+   /bin/sleep 0.1
+   echo fixture-id
+   ;;
+ rm) echo "$*" > removed ;;
+ *) exit 1 ;;
+esac
+`,
+      { mode: 0o700 },
+    );
+    const child = spawnSync(process.execPath, [join(import.meta.dirname, 'integration.ts')], {
+      cwd: dir,
+      env: { PATH: dir },
+      timeout: 5000,
+    });
+    assert.equal(child.status, 130);
+    assert.equal(
+      readFileSync(join(dir, 'removed'), 'utf8').trim(),
+      'rm --force --volumes fixture-id',
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

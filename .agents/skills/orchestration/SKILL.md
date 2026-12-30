@@ -9,12 +9,12 @@ Own the objective, scope, acceptance examples, dependency order, integration and
 
 | Risk | Minimum route for changes |
 | --- | --- |
-| Simple, isolated and reversible | Act as developer in this session, run automated checks |
-| Moderate, behavior within a boundary | Developer, independent reviewer, verification |
+| Simple, isolated and reversible with a decisive local check | Act as developer in this session, run automated checks |
+| Moderate, new behavior with edge cases inside one boundary | Developer, independent reviewer, verification |
 | Complex, shared contract or uncertain design | Architect before dependent implementation, developer, independent reviewer, verification |
 | Critical, authority, private data or irreversible effects | Complex route plus relevant specialists, verification and human approval before acceptance or any protected action |
 
-The developer is `implementer`. Follow dependencies, parallelize independent checks and avoid duplicate investigations. Never substitute self-review for required independence. If unavailable report the gap and request human review.
+The developer is `implementer`. Follow dependencies, parallelize independent checks and avoid duplicate investigations. Never substitute self-review for required independence. If a named role is unavailable, give a fresh independent session the canonical role and skill paths with equivalent permissions. Report the fallback. If independence or a required skill is unavailable, stop that stage and seek human review. Never escalate to a paid provider implicitly.
 
 ## Select the work
 
@@ -33,7 +33,7 @@ The developer is `implementer`. Follow dependencies, parallelize independent che
 
 Use a bounded swarm for disjoint investigations or packages, an arena of two independent proposals only for real uncertainty, or interrogation by an independent critic for high-risk assumptions. Agree criteria before comparing. Start at most three children at once, no recursive delegation. Stop when the evidence decides the question.
 
-Give each child objective, issue, allowed files, context, skill paths to read, acceptance, expected output and commands. Require results with evidence, files inspected or changed, skills used, checks and skips, risks, blockers and next action. No child may expand scope or approve actions. Freeze contracts and reserve shared files for the lead. Each writer needs a distinct issue, branch and [worktree](../../../docs/development/worktrees.md). Serialize shared services and hold the GPU lease for live inference.
+Give each child objective, issue, allowed files, context, skill paths to read, acceptance, expected output and commands. Require results with evidence, files inspected or changed, skills used, checks and skips, risks, blockers and next action. No child may expand scope or approve actions. Supply shell-free reviewers the diff, caller context and check outputs. The lead or isolated verifier runs requested checks. Freeze contracts and reserve shared files for the lead. Each writer needs a distinct issue, branch and [worktree](../../../docs/development/worktrees.md). Serialize shared services and hold the GPU lease for live inference.
 
 ## Converge
 

@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: "Read-only security reviewer. Use for changes to auth, network binds, secrets, tools, MCP, ingestion, dependencies, hooks or agent configuration."
-tools: Read, Glob, Grep, Bash
+tools: Read, Glob, Grep
 skills: [security]
 ---
 

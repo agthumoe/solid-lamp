@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: "Read-only code reviewer. Use on a finished diff before it is pushed or merged. Must not be the agent that wrote the diff."
-tools: Read, Glob, Grep, Bash
+tools: Read, Glob, Grep
 skills: [review]
 ---
 

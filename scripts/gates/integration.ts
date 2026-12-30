@@ -52,14 +52,24 @@ export async function runIntegration(): Promise<StepResult> {
     const ids = containers.splice(0);
     if (ids.length > 0) await docker('rm', '--force', '--volumes', ...ids);
   };
-  const interrupted = () => void cleanup().finally(() => process.exit(130));
+  let starting = true;
+  let cancelled = false;
+  const interrupted = () => {
+    cancelled = true;
+    if (!starting) void cleanup().finally(() => process.exit(130));
+  };
+  const launch = async (image: string, port: number, env: readonly string[]) => {
+    const id = await start(image, port, env);
+    containers.push(id);
+    if (cancelled) throw new Error('Integration startup interrupted');
+    return id;
+  };
   process.once('SIGINT', interrupted);
   process.once('SIGTERM', interrupted);
   try {
-    const postgres = await start(POSTGRES, 5432, [`POSTGRES_PASSWORD=${password}`]);
-    containers.push(postgres);
-    const redis = await start(REDIS, 6379, []);
-    containers.push(redis);
+    const postgres = await launch(POSTGRES, 5432, [`POSTGRES_PASSWORD=${password}`]);
+    const redis = await launch(REDIS, 6379, []);
+    starting = false;
     // Over TCP: the image's init phase listens on the Unix socket only, before the real start.
     await waitFor(postgres, ['pg_isready', '--host', '127.0.0.1', '--username', 'postgres']);
     await waitFor(redis, ['redis-cli', 'ping']);
@@ -82,6 +92,7 @@ export async function runIntegration(): Promise<StepResult> {
     process.off('SIGINT', interrupted);
     process.off('SIGTERM', interrupted);
     await cleanup();
+    if (cancelled && starting) process.exit(130);
   }
 }
 

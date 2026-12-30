@@ -6,7 +6,6 @@ tools:
   - list_directory
   - glob
   - grep_search
-  - run_shell_command
 ---
 
 <!-- Generated from .agents/agents/security-reviewer.md by pnpm agents:sync. Do not edit. -->

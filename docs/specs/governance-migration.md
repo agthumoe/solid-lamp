@@ -66,3 +66,7 @@ Evidence on 2026-12-30 with Node 24.22.1 and pnpm 11.17.0 on the #141 worktree:
 - Codex 0.180.0 reported 22 repository skills with zero discovery errors via app-server skills/list. Native architect and reviewer sessions read assigned guidance. Claude Code 2.1.358 listed six roles in /context and 14 skills in /skills with project settings. No Claude model task, plugin installation, live Gemini or Antigravity delegation tested.
 - A read-only routing exercise classified a local typo as direct work plus checks and a shared migration as design, implementation, independent review and verification. Irreversible changes additionally require specialist review and human approval. No concurrent application writers were started.
 - `pnpm run deps:audit` failed separately with one critical and three high advisories in cross-spawn and body-parser, 14 moderate and six low. No dependency change. Four scoped no-control-regex directives cover intentional control character handling. No TypeScript ignores found.
+
+## Independent validation (#141)
+
+Separate captured native outputs from deterministic fixture checks. Verify isolation using disposable worktrees. Restrict reviewer tools, reject unresolvable skill preloads and protect synchronization destinations. Keep hosted checks and dependencies unchanged.
