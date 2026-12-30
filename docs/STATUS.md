@@ -5,7 +5,7 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-12-30 (Codex, local verification under #141)
+**Last updated:** 2026-12-30 (Task A migration reconciliation, #153)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
@@ -20,13 +20,13 @@
   - **Fixes applied to the owner's real Paperclip 2026-12-30:** both companies re-imported, all 20 agents paused, extra grants removed, instructions current. Keep agents paused; resume only for supervised work.
   - **Stricter mode evaluated 2026-12-30:** `low_trust_review` blocks an agent's self-edits but needs a sandbox driver this host lacks, and neither it nor external-instruction mode closes execution-changing task overrides. Durable fix is upstream ([open points](specs/paperclip-control-plane.md#open)).
   - **Owner's instance (2026-12-30):** account created, sign-up turned off in its config (active after a restart), both companies imported, all 20 agents paused. Local agents run from the main checkout, which must first be updated from `main`; `AETHERION_INFERENCE_SECRET` in a future `.env` must match `~/.config/aetherion/inference.env`.
-  - **Blocked on owner:** Google sign-in for Gemini; the 2.0 master plan for the role list.
+  - **Gemini resolved 2026-12-30:** the 2.0 master plan is in the repo ([AETHERION_V2_MASTER_PLAN.md](AETHERION_V2_MASTER_PLAN.md), #154); the owner signed in to Gemini (subscription route, non-paid, code company only) and Paperclip's pinned Antigravity 1.5.19 runtime is installed. No live Gemini task has run yet; it is supervised-only (no sandbox driver on this host).
 - **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), merged in PR #143:** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
   - **Open:** `pnpm bench:routine` ran on 2026-12-29 (merged in PR #146): `qwen3.5:9b` passed all seven task types, `qwen3.5:4b` failed classification, so bindings stay. The samples are small (five per type). The router's coding-agent adapters have only run against fake processes.
 - **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, eleven project skills, six subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. PR #149 merged the native routing and security updates. GitHub Actions is disabled and local Husky hooks run the gates.
 - **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
 - **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
-- **Aetherion 2.0** (OpenClaw, n8n and the overall migration) is not designed. Its master plan and migration ADR are not in the repository.
+- **Aetherion 2.0 migration reconciled (Task A, [#153](https://github.com/agthumoe/solid-lamp/issues/153)):** the [master plan](AETHERION_V2_MASTER_PLAN.md) is the target; the [migration assessment](migration-assessment.md) and [ADR 0011](adr/0011-adopt-2.0-master-plan-as-target.md) (proposed) map its Prompts 1–8 onto the repo's Phases 0–8 by evidence. Prompts 2–4 are merged work with named gaps (not restarts); Prompt 1 is this assessment; Prompts 5–8 (OpenClaw, n8n, hardening) are not started. Largest open divergence: the §6 agent-role registry vs `config/organization/organization.yaml` (see the assessment's §4) — an owner decision.
 
 ## Earlier records
 
@@ -162,6 +162,8 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 - **Only one benchmark at a time.** Each run calls `unloadAll()`, so concurrent runs evict each other's models and corrupt the timings. Check `pgrep -af '^node scripts/bench/models.ts'` first (an unanchored pattern also matches the shell running the check).
 
 ## Session log
+
+- 2026-12-30 (#153) — Task A migration reconciliation. Added the migration assessment and ADR 0011 mapping the master plan's Prompts 1–8 onto the repo's Phases 0–8 by evidence; Prompts 2–4 are merged with named gaps, Prompt 1 is this assessment, Prompts 5–8 unstarted. Also installed Paperclip's pinned Antigravity 1.5.19 runtime (after tightening two group-writable Aetherion dirs to 755) and verified the owner's Gemini subscription sign-in (non-paid, code company only); no live Gemini task run yet. Assessment and docs only.
 
 - 2026-12-30 (#141) — Disabled GitHub Actions, removed the required hosted status check and merged PR #149 after 27 local checks passed. Retired the two workflows in the local verification follow-up.
 
