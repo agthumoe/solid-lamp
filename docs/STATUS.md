@@ -12,7 +12,7 @@
 
 ## Now
 
-- **Time limits, [#141](https://github.com/agthumoe/solid-lamp/issues/141), branch `chore/141-command-time-limits` (not pushed):** stuck gate steps and tests are cancelled and reported ([limits](development/quality-gates.md#time-limits)); AGENTS.md tells agents to cancel and fix instead of waiting.
+- **Time limits, [#141](https://github.com/agthumoe/solid-lamp/issues/141), branch `chore/141-command-time-limits`, delivered by its own PR:** stuck gate steps and tests are cancelled and reported ([limits](development/quality-gates.md#time-limits)); AGENTS.md tells agents to cancel and fix instead of waiting.
 - **Paperclip control plane, [#144](https://github.com/agthumoe/solid-lamp/issues/144), merged in PR #145:** organization definitions, `pnpm paperclip:apply` and `apps/paperclip-worker` ([spec with live results](specs/paperclip-control-plane.md), [ADR 0010](adr/0010-paperclip-control-plane.md), proposed). Local and Claude Code agents and a multi-agent workflow ran on a throwaway instance. The owner's instance is installed, stopped and unclaimed.
   - **Blocked on owner:** create the Paperclip owner account; choose how Codex signs in inside its sandbox; Google sign-in for Gemini; the 2.0 master plan for the role list.
 - **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), merged in PR #143:** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
