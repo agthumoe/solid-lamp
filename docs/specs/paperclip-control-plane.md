@@ -41,6 +41,7 @@ The worker runs tasks through `packages/execution` with only local runtimes regi
 - **Progressive activation.** Every import pauses all agents. Timers are off; agents wake on assignment. Resume an agent in Paperclip when it is needed. `stage: pilot` marks those meant to be first.
 - Agents cannot create agents. Only a signed-in person can approve.
 - **Confinement.** Claude Code and Codex run in Bubblewrap with a separate clone and a network allowlist. Paperclip's own runner rejects those settings, so both use `runner: legacy`. `access: read-only` removes the edit tools, but Bash can still write inside the clone.
+- **Codex sign-in.** The agents share their own login in `~/.local/share/aetherion/codex-agents` (owner decision, 2026-12-30), never `~/.codex`. Only its `auth.json` is visible in their sandbox, read-only: an agent can read that login but not change it. The sign-in server is not on the allowlist, because a run that renewed the login could not save the new one. Renewal must happen outside the sandbox.
 - **Gemini is not confined this way.** It runs through Antigravity on Paperclip's runner, with `approve-paperclip` instead of the default `approve-all`. Review its sandbox before resuming it.
 
 ## Setup
@@ -51,7 +52,8 @@ Paperclip runs outside this repository, on loopback, in `authenticated` mode. In
 2. Run `paperclipai auth login --no-browser` and approve it in the browser.
 3. Put `AETHERION_INFERENCE_SECRET` (the same value as in `.env`) alone in `~/.config/aetherion/inference.env`, mode 600. Paperclip never stores it.
 4. Clone the repository to `~/.local/share/aetherion/workspaces/solid-lamp`, install dependencies, and disable its push URL.
-5. Run `pnpm paperclip:apply`. `--dry-run` prints the package. Repeat it after a change to the organization, Node or Codex; it pauses all agents again.
+5. For the Codex agents, create `~/.local/share/aetherion/codex-agents` (mode 700) with a `config.toml` that sets `cli_auth_credentials_store = "file"` and `forced_login_method = "chatgpt"`. Then run `CODEX_HOME=~/.local/share/aetherion/codex-agents codex login`.
+6. Run `pnpm paperclip:apply`. `--dry-run` prints the package. Repeat it after a change to the organization, Node or Codex; it pauses all agents again.
 
 ## Verified 2026-12-29
 
@@ -68,12 +70,13 @@ On a throwaway instance with synthetic tasks:
 | Claude sandbox                                                              | Home folders and keys hidden; internet, Ollama and inference refused                         |
 | Engineering workflow: manager → implementer → review → manager (all Claude) | Done after one manual comment (see below); the diff and its tests were checked independently |
 | Spend                                                                       | $0; Claude recorded as `subscription_included`                                               |
-| Codex task                                                                  | **Failed:** no login inside the sandbox                                                      |
+| Codex task                                                                  | **Not finished:** sign-in works since 2026-12-30; the account's usage limit stopped it       |
 | Gemini task                                                                 | **Not run:** needs a Google sign-in                                                          |
 
 ## Open
 
-- **Codex login.** Paperclip links the agent's `auth.json` to the host's, which the sandbox hides. Either mount that one file or sign in separately for the agents. Owner decision.
+- **Codex agents have not completed a task yet.** On 2026-12-30 the new sign-in worked inside the sandbox and OpenAI answered, but the account had reached its Codex usage limit. Rerun the Codex task and a review by Codex.
+- **Renewing the Codex agents' login** outside the sandbox has not been tried. If their runs start failing on sign-in, run the login command from Setup again.
 - **Review hand-off.** When an author moves a task to review, Paperclip can drop the reviewer's wake-up because the author's run is still closing. A comment on the task wakes the reviewer. Seen once in one attempt.
 - Agent approval and budget stops were read in Paperclip's source but not exercised.
 - `git commit` by an agent is not set up; changes stay uncommitted in the clone.

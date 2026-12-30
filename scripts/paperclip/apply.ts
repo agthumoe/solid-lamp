@@ -23,6 +23,7 @@ const host: Host = {
   node: process.execPath,
   // Resolved now, so apply again after a Codex update.
   codex: realpathSync(process.env.AETHERION_CODEX ?? join(homedir(), '.local/bin/codex')),
+  codexHome: process.env.AETHERION_CODEX_HOME ?? join(data, 'codex-agents'),
   inferenceEnvFile:
     process.env.AETHERION_INFERENCE_ENV_FILE ?? join(homedir(), '.config/aetherion/inference.env'),
 };
@@ -39,8 +40,14 @@ if (values['dry-run']) {
 }
 for (const path of [host.workspace, host.inferenceEnvFile])
   if (!existsSync(path)) throw new Error(`missing on this host: ${path}`);
+const ownerCodexHome = process.env.CODEX_HOME ?? join(homedir(), '.codex');
+if (resolve(host.codexHome) === resolve(ownerCodexHome))
+  throw new Error('AETHERION_CODEX_HOME must not be your own Codex folder');
+if (!existsSync(join(host.codexHome, 'auth.json')))
+  console.log(`Codex agents cannot run yet: no sign-in in ${host.codexHome}`);
 
-const base = process.env.PAPERCLIP_API_URL ?? 'http://127.0.0.1:3100';
+// The same address the Paperclip CLI stores its sign-in under.
+const base = process.env.PAPERCLIP_API_URL ?? 'http://localhost:3100';
 if (!isPrivateHttpUrl(base)) throw new Error('PAPERCLIP_API_URL must be loopback or Tailscale');
 const store = z
   .object({ credentials: z.record(z.string(), z.object({ token: z.string().min(1) })) })
@@ -69,6 +76,10 @@ const call = async <T>(method: string, path: string, schema: z.ZodType<T>, body?
   return schema.parse(JSON.parse(text));
 };
 const named = z.object({ id: z.guid(), name: z.string() });
+const savedAgent = z.object({
+  name: z.string(),
+  permissions: z.object({ canCreateAgents: z.boolean() }),
+});
 const imported = z.object({
   company: z.object({ id: z.guid() }),
   agents: z.array(
@@ -113,9 +124,20 @@ for (const { company, files } of packages) {
     });
   await allowUnpriced('company', target.id, true);
   for (const { slug, id } of result.agents) {
-    const runtime = company.agents.find((agent) => agent.slug === slug)?.runtime;
-    if (id) await allowUnpriced('agent', id, runtime === 'local');
+    if (!id) continue;
+    const agent = company.agents.find((candidate) => candidate.slug === slug);
+    await allowUnpriced('agent', id, agent?.runtime === 'local');
+    // Paperclip ignores the package here: a lead agent may hire until a person turns it off.
+    if (agent?.paperclip_role === 'ceo')
+      await call('PATCH', `/agents/${id}/permissions`, z.unknown(), {
+        canCreateAgents: false,
+        canAssignTasks: true,
+      });
   }
+  const saved = await call('GET', `/companies/${target.id}/agents`, z.array(savedAgent));
+  const canHire = saved.filter(({ permissions }) => permissions.canCreateAgents);
+  if (canHire.length > 0)
+    throw new Error(`can still hire: ${canHire.map(({ name }) => name).join(', ')}`);
   for (const schema of companySchemas())
     await call('POST', `/companies/${target.id}/schemas`, z.unknown(), schema);
   console.log(`${company.name}: ${result.agents.length} agents imported, all paused`);
