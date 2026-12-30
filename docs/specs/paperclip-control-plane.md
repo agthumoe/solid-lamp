@@ -41,7 +41,7 @@ The worker runs tasks through `packages/execution` with only local runtimes regi
 - **Progressive activation.** Every import pauses all agents. Timers are off; agents wake on assignment. Resume an agent in Paperclip when it is needed. `stage: pilot` marks those meant to be first.
 - Agents cannot create agents. Only a signed-in person can approve.
 - **Confinement.** Claude Code and Codex run in Bubblewrap with a separate clone and a network allowlist. Paperclip's own runner rejects those settings, so both use `runner: legacy`. `access: read-only` removes the edit tools, but Bash can still write inside the clone.
-- **Codex sign-in.** The agents use their own login in `~/.local/share/aetherion/codex-agents` (owner decision, 2026-12-30), never `~/.codex`. The folder is writable inside their sandbox, because Codex renews its login there, so a Codex agent can read that login and change that folder's settings. All Codex agents share it.
+- **Codex sign-in.** The agents share their own login in `~/.local/share/aetherion/codex-agents` (owner decision, 2026-12-30), never `~/.codex`. Only its `auth.json` is visible in their sandbox, read-only: an agent can read that login but not change it. The sign-in server is not on the allowlist, because a run that renewed the login could not save the new one. Renewal must happen outside the sandbox.
 - **Gemini is not confined this way.** It runs through Antigravity on Paperclip's runner, with `approve-paperclip` instead of the default `approve-all`. Review its sandbox before resuming it.
 
 ## Setup
@@ -70,12 +70,13 @@ On a throwaway instance with synthetic tasks:
 | Claude sandbox                                                              | Home folders and keys hidden; internet, Ollama and inference refused                         |
 | Engineering workflow: manager → implementer → review → manager (all Claude) | Done after one manual comment (see below); the diff and its tests were checked independently |
 | Spend                                                                       | $0; Claude recorded as `subscription_included`                                               |
-| Codex task                                                                  | **Failed:** no login inside the sandbox                                                      |
+| Codex task                                                                  | **Not finished:** sign-in works since 2026-12-30; the account's usage limit stopped it       |
 | Gemini task                                                                 | **Not run:** needs a Google sign-in                                                          |
 
 ## Open
 
-- **Codex agents have not completed a task yet.** They now have their own sign-in folder; the Codex task and a review by Codex must be run again after the owner signs in.
+- **Codex agents have not completed a task yet.** On 2026-12-30 the new sign-in worked inside the sandbox and OpenAI answered, but the account had reached its Codex usage limit. Rerun the Codex task and a review by Codex.
+- **Renewing the Codex agents' login** outside the sandbox has not been tried. If their runs start failing on sign-in, run the login command from Setup again.
 - **Review hand-off.** When an author moves a task to review, Paperclip can drop the reviewer's wake-up because the author's run is still closing. A comment on the task wakes the reviewer. Seen once in one attempt.
 - Agent approval and budget stops were read in Paperclip's source but not exercised.
 - `git commit` by an agent is not set up; changes stay uncommitted in the clone.

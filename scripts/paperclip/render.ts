@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { stringify } from 'yaml';
 
@@ -13,7 +13,7 @@ export type Host = {
   readonly node: string;
   // The real Codex binary: the usual link points outside the sandbox, where it cannot start.
   readonly codex: string;
-  // The agents' own Codex sign-in. Writable in their sandbox, so never the owner's ~/.codex.
+  // The agents' own Codex sign-in. Readable in their sandbox, so never the owner's ~/.codex.
   readonly codexHome: string;
   // Holds AETHERION_INFERENCE_SECRET, so the secret is never stored in Paperclip.
   readonly inferenceEnvFile: string;
@@ -87,17 +87,26 @@ export function adapterFor(
         },
       };
     }
-    case 'codex':
+    case 'codex': {
+      const limits = confinement(host, ['chatgpt.com'], [host.codex]);
       return {
         type: 'codex_local',
         runner: 'legacy', // as above
         config: {
-          ...confinement(host, ['chatgpt.com', 'auth.openai.com'], [host.codex]),
+          ...limits,
+          // Paperclip gives each run its own Codex folder that only links to this sign-in. Renewing
+          // replaces the login, and a run could not save the new one, so the sign-in server is
+          // not on the allowlist: renewal happens outside the sandbox.
+          filesystemExtraPaths: [
+            ...limits.filesystemExtraPaths,
+            { path: join(host.codexHome, 'auth.json'), access: 'ro' },
+          ],
           command: host.codex,
           dangerouslyBypassApprovalsAndSandbox: false,
           env: { ...SUBSCRIPTION_ONLY, CODEX_HOME: host.codexHome },
         },
       };
+    }
     case 'gemini':
       return {
         type: 'paperclip_runner',

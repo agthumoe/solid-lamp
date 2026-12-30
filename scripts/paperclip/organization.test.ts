@@ -81,7 +81,7 @@ await test('coding agents are confined and cannot use API keys or permission byp
     }
 });
 
-await test('the Codex program folder is readable inside the sandbox', () => {
+await test('the Codex sandbox can read its program and sign-in, and cannot renew the sign-in', () => {
   const org = companies[0];
   const agent = org?.agents.find(({ runtime }) => runtime === 'codex');
   assert.ok(org && agent);
@@ -90,7 +90,9 @@ await test('the Codex program folder is readable inside the sandbox', () => {
   assert.deepEqual(config.filesystemExtraPaths, [
     { path: '/opt/node', access: 'ro' },
     { path: '/opt/codex', access: 'ro' },
+    { path: '/srv/private/codex-agents/auth.json', access: 'ro' },
   ]);
+  assert.deepEqual(config.networkAllowlist, ['chatgpt.com']);
 });
 
 await test('Codex agents use their own sign-in; other agents are not given it', () => {
