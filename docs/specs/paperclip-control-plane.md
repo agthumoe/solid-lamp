@@ -40,8 +40,10 @@ The worker runs tasks through `packages/execution` with only local runtimes regi
 - Paperclip marks every `process` run "unpriced". That is allowed for local agents and the company, and blocks a cloud agent.
 - **Progressive activation.** Every import pauses all agents. Timers are off; agents wake on assignment. Resume an agent in Paperclip when it is needed. `stage: pilot` marks those meant to be first.
 - Agents cannot create agents. Only a signed-in person can approve.
+- **Agents cannot change each other.** Paperclip's defaults let every agent resume the others and rewrite their settings, including the sandbox. `pnpm paperclip:apply` removes every grant except `agents:read`, `tasks:assign` and `tasks:assign_scope`, and fails if one remains. An agent can still change itself (see Open).
 - **Confinement.** Claude Code and Codex run in Bubblewrap with a separate clone and a network allowlist. Paperclip's own runner rejects those settings, so both use `runner: legacy`. `access: read-only` removes the edit tools, but Bash can still write inside the clone.
 - **Codex sign-in.** The agents share their own login in `~/.local/share/aetherion/codex-agents` (owner decision, 2026-12-30), never `~/.codex`. Only its `auth.json` is visible in their sandbox, read-only: an agent can read that login but not change it. The sign-in server is not on the allowlist, because a run that renewed the login could not save the new one. Renewal must happen outside the sandbox.
+- **Codex commands and the proxy.** Codex passes only the variables named in its settings to its commands, so the proxy that leads to Paperclip is set there. Codex's own second sandbox cannot start inside Paperclip's; its commands then run in Paperclip's sandbox alone.
 - **Gemini is not confined this way.** It runs through Antigravity on Paperclip's runner, with `approve-paperclip` instead of the default `approve-all`. Review its sandbox before resuming it.
 
 ## Setup
@@ -59,24 +61,29 @@ Paperclip runs outside this repository, on loopback, in `authenticated` mode. In
 
 On a throwaway instance with synthetic tasks:
 
-| Check                                                                       | Result                                                                                       |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Import twice                                                                | 13 and 7 agents, no duplicates, all paused                                                   |
-| Local tasks in both companies                                               | Done, with structured results                                                                |
-| Dependent local task                                                        | Finished after its blocker                                                                   |
-| Unlabelled task in Aetherion                                                | Refused as `private`                                                                         |
-| Cancel a running local task                                                 | Worker stopped in 0.5 s; inference recorded `CANCELLED`                                      |
-| Claude Code task                                                            | Done; personal connectors not visible to the agent                                           |
-| Claude sandbox                                                              | Home folders and keys hidden; internet, Ollama and inference refused                         |
-| Engineering workflow: manager → implementer → review → manager (all Claude) | Done after one manual comment (see below); the diff and its tests were checked independently |
-| Spend                                                                       | $0; Claude recorded as `subscription_included`                                               |
-| Codex task                                                                  | **Not finished:** sign-in works since 2026-12-30; the account's usage limit stopped it       |
-| Gemini task                                                                 | **Not run:** needs a Google sign-in                                                          |
+| Check                                                                       | Result                                                                                                                                          |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Import twice                                                                | 13 and 7 agents, no duplicates, all paused                                                                                                      |
+| Local tasks in both companies                                               | Done, with structured results                                                                                                                   |
+| Dependent local task                                                        | Finished after its blocker                                                                                                                      |
+| Unlabelled task in Aetherion                                                | Refused as `private`                                                                                                                            |
+| Cancel a running local task                                                 | Worker stopped in 0.5 s; inference recorded `CANCELLED`                                                                                         |
+| Claude Code task                                                            | Done; personal connectors not visible to the agent                                                                                              |
+| Claude sandbox                                                              | Home folders and keys hidden; internet, Ollama and inference refused                                                                            |
+| Engineering workflow: manager → implementer → review → manager (all Claude) | Done after one manual comment (see below); the diff and its tests were checked independently                                                    |
+| Spend                                                                       | $0; Claude recorded as `subscription_included`                                                                                                  |
+| Codex task (2026-12-30)                                                     | Done, and marked done by the agent; home folders, Ollama and the internet refused                                                               |
+| Owner approval step (2026-12-30)                                            | Finished work waits; the worker cannot approve or remove the step; requested changes go back and return; the owner completes it                 |
+| Approval requests (2026-12-30)                                              | Agents can ask; only the owner can approve or reject                                                                                            |
+| Agent rights (2026-12-30)                                                   | None of the 13 agents can hire, raise a budget, or resume or edit another agent                                                                 |
+| Budget stop (2026-12-30)                                                    | $0 subscription use continues; one synthetic metered cent pauses the agent and its company; resuming does not bypass it; raising the limit does |
+| Same workflow with Codex as the reviewer (2026-12-30)                       | Done after one manual comment; Codex reran the tests and approved; the diff and tests were checked independently                                |
+| Gemini task                                                                 | **Not run:** needs a Google sign-in                                                                                                             |
 
 ## Open
 
-- **Codex agents have not completed a task yet.** On 2026-12-30 the new sign-in worked inside the sandbox and OpenAI answered, but the account had reached its Codex usage limit. Rerun the Codex task and a review by Codex.
+- **An agent can loosen its own sandbox and instructions for its next run.** Paperclip always allows self-edits in standard mode, shown live on 2026-12-30. Its `low_trust_review` mode refuses them, but needs each agent tied to a project or task. Until that is designed, resume cloud agents only for supervised work; applying the package again restores the definitions.
+- **Local agents do not read comments.** After "request changes" the worker runs the same task again without the feedback. Put the correction in the task description.
 - **Renewing the Codex agents' login** outside the sandbox has not been tried. If their runs start failing on sign-in, run the login command from Setup again.
-- **Review hand-off.** When an author moves a task to review, Paperclip can drop the reviewer's wake-up because the author's run is still closing. A comment on the task wakes the reviewer. Seen once in one attempt.
-- Agent approval and budget stops were read in Paperclip's source but not exercised.
+- **Review hand-off.** When an author moves a task to review, Paperclip can drop the reviewer's wake-up because the author's run is still closing. A comment on the task wakes the reviewer. Seen in both attempts (2026-12-29 and 2026-12-30), so expect to add that comment.
 - `git commit` by an agent is not set up; changes stay uncommitted in the clone.

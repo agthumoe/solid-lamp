@@ -5,7 +5,7 @@ import test from 'node:test';
 import { parse } from 'yaml';
 
 import { loadOrganization, organizationSchema } from './organization.ts';
-import { adapterFor, renderCompany, type Host } from './render.ts';
+import { adapterFor, excessGrants, renderCompany, type Host } from './render.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const companies = loadOrganization(root);
@@ -93,6 +93,31 @@ await test('the Codex sandbox can read its program and sign-in, and cannot renew
     { path: '/srv/private/codex-agents/auth.json', access: 'ro' },
   ]);
   assert.deepEqual(config.networkAllowlist, ['chatgpt.com']);
+});
+
+await test('commands run by Codex keep the proxy that leads to Paperclip', () => {
+  const org = companies[0];
+  const agent = org?.agents.find(({ runtime }) => runtime === 'codex');
+  assert.ok(org && agent);
+  const env = adapterFor(agent, org, 'x', host).config.env as Record<string, string>;
+  for (const name of ['HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy'])
+    assert.equal(env[name], 'http://127.0.0.1:31337', name);
+  assert.equal(env.NODE_USE_ENV_PROXY, '1');
+});
+
+await test('excess permissions are everything beyond reading agents and assigning tasks', () => {
+  assert.deepEqual(
+    excessGrants([
+      'agents:read',
+      'tasks:assign',
+      'tasks:assign_scope',
+      'agents:configure',
+      'agents:suggest-changes',
+      'tools:manage_connections',
+      'something:new',
+    ]),
+    ['agents:configure', 'agents:suggest-changes', 'tools:manage_connections', 'something:new'],
+  );
 });
 
 await test('Codex agents use their own sign-in; other agents are not given it', () => {
