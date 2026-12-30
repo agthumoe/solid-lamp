@@ -21,6 +21,16 @@ Repository: https://github.com/agthumoe/solid-lamp. Task tracking uses issues/ph
 
 Each phase has its own GitHub milestone. Split an epic into bounded implementation tasks before starting its phase; each child needs acceptance and tests. These tasks are plans, not claims that the application features are implemented. Changing task status or resolving owner decisions must also update the local handoff.
 
+## Aetherion 2.0 master-plan reconciliation
+
+The owner's [2.0 master plan](AETHERION_V2_MASTER_PLAN.md) ([#154](https://github.com/agthumoe/solid-lamp/issues/154)) is the canonical target. Its Prompt 1–8 roadmap is a migration axis laid over the repo's Phases 0–8 (build order); see the [migration assessment](migration-assessment.md) and [ADR 0011](adr/0011-adopt-2.0-master-plan-as-target.md). Prompts 1–4 are reconciled against merged work by evidence (Prompt 1 = the assessment; 2 = #141; 3 = #142; 4 = #144, with gaps). Prompts 5–8 are not started.
+
+- [#153](https://github.com/agthumoe/solid-lamp/issues/153): Task A — migration assessment and ADR 0011; delivered (PR #155).
+- [#156](https://github.com/agthumoe/solid-lamp/issues/156): doc/tracking reconciliation and runtime discovery of the master plan; this work.
+- [#157](https://github.com/agthumoe/solid-lamp/issues/157): agent role registry (§6) vs `organization.yaml` — **owner decision pending**; blocks full Prompt-4 sign-off.
+- [#158](https://github.com/agthumoe/solid-lamp/issues/158): Gemini/Antigravity adapter env hardening (`SUBSCRIPTION_ONLY` in `render.ts`).
+- Structural target-map gaps (`apps/web`, `apps/channels`, `packages/agents`, `config/schedules.yaml`, `config/agents`) are tracked under the phase epics #5 (Phase 3), #6 (Phase 4) and #8 (Phase 6); not duplicated here.
+
 ## Retained portfolio and domain workflow tasks
 
 - [#17](https://github.com/agthumoe/solid-lamp/issues/17): deliver [domain-agent plan](specs/domain-agent-plan.md) and ADR 0004; planning only.

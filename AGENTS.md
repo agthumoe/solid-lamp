@@ -9,7 +9,7 @@ Status: **development governance adopted (2026-10-13)**, extended to all runtime
 2. Skim **[`docs/PLAN.md`](docs/PLAN.md)**: phase checklist + decisions log.
 3. Read the [development handbook](docs/development/README.md) and the relevant topic guide. **Create/select an open GitHub task before writing project files**; see [delivery](docs/development/delivery.md). If GitHub is unavailable, continue read-only discovery and report the blocker.
 4. Before writing application code, read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (processes, flows, trust boundaries), [structure](docs/development/structure.md) (folders, naming, imports) and the [templates](docs/development/templates/README.md); for agents/tools/prompts also [AI orchestration](docs/development/ai-orchestration.md).
-5. Consult as needed: [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md) (full requirements), [`docs/HARDWARE.md`](docs/HARDWARE.md) (host facts + benchmarks), `docs/adr/`, `docs/specs/`.
+5. Consult as needed: [`docs/AETHERION_V2_MASTER_PLAN.md`](docs/AETHERION_V2_MASTER_PLAN.md) (owner's canonical 2.0 target) with its [migration assessment](docs/migration-assessment.md) and [ADR 0011](docs/adr/0011-adopt-2.0-master-plan-as-target.md) (how it reconciles with merged work), [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md) (full requirements), [`docs/HARDWARE.md`](docs/HARDWARE.md) (host facts + benchmarks), `docs/adr/`, `docs/specs/`.
 
 **Before ending a session**, update `docs/STATUS.md` (Now / Next / Blocked / Session log) and tick boxes in `docs/PLAN.md`. Another agent must be able to continue from those files alone; follow the [handoff procedure](docs/development/handoffs.md).
 
@@ -26,6 +26,7 @@ Status: **development governance adopted (2026-10-13)**, extended to all runtime
 A single-user, local-first, multi-agent AI "operating system" running on one home machine (AETHERION: Windows + WSL2 "Pengwin", RTX 3060 12 GB).
 Agents answer from one shared brain (Obsidian vault + repos embedded in local Supabase/pgvector), run on schedules, and message the owner on WhatsApp.
 Full spec: [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md). Status: [`docs/PLAN.md`](docs/PLAN.md). Hardware and benchmarks: [`docs/HARDWARE.md`](docs/HARDWARE.md).
+The owner's canonical 2.0 target architecture, ownership and roadmap is [`docs/AETHERION_V2_MASTER_PLAN.md`](docs/AETHERION_V2_MASTER_PLAN.md); the [migration assessment](docs/migration-assessment.md) reconciles it with what is actually merged (phases are the build order; master-plan prompts are the migration order).
 
 ## Hard constraints (never violate)
 

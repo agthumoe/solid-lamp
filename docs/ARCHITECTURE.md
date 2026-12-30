@@ -4,6 +4,8 @@ Status: **design baseline for Phase 1** ([#49](https://github.com/agthumoe/solid
 
 This document describes the target shape and the rules that keep it coherent. When code and this document disagree, fix one of them in the same PR.
 
+The owner's canonical 2.0 target architecture and ownership model is [`AETHERION_V2_MASTER_PLAN.md`](AETHERION_V2_MASTER_PLAN.md) (adopted as target in [ADR 0011](adr/0011-adopt-2.0-master-plan-as-target.md)); the [migration assessment](migration-assessment.md) maps it against what is merged. This document stays the authoritative process/flow/trust-boundary view and is consistent with the master plan's ownership table; where they diverge, the divergence is tracked (currently the §6 agent roles, [#157](https://github.com/agthumoe/solid-lamp/issues/157)), not silently resolved.
+
 ## 1. Context
 
 One owner, one home machine (AETHERION: Windows + WSL2 "Pengwin", RTX 3060 12 GB). Everything runs locally; the only remote access is the owner's own devices over Tailscale.

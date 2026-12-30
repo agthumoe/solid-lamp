@@ -5,7 +5,7 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-12-30 (Task A migration reconciliation, #153)
+**Last updated:** 2026-12-30 (master-plan reconciliation and runtime discovery, #156)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
@@ -27,6 +27,7 @@
 - **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
 - **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
 - **Aetherion 2.0 migration reconciled (Task A, [#153](https://github.com/agthumoe/solid-lamp/issues/153)):** the [master plan](AETHERION_V2_MASTER_PLAN.md) is the target; the [migration assessment](migration-assessment.md) and [ADR 0011](adr/0011-adopt-2.0-master-plan-as-target.md) (proposed) map its Prompts 1–8 onto the repo's Phases 0–8 by evidence. Prompts 2–4 are merged work with named gaps (not restarts); Prompt 1 is this assessment; Prompts 5–8 (OpenClaw, n8n, hardening) are not started. Largest open divergence: the §6 agent-role registry vs `config/organization/organization.yaml` (see the assessment's §4) — an owner decision.
+- **Master plan wired into discovery (Task B, [#156](https://github.com/agthumoe/solid-lamp/issues/156)):** `AGENTS.md` now points every runtime (Claude Code, Codex, Gemini CLI, Antigravity — all import it) at the master plan, assessment and ADR 0011; `docs/ARCHITECTURE.md` and `docs/TRACKING.md` cross-reference it. Follow-up issues filed: [#157](https://github.com/agthumoe/solid-lamp/issues/157) (§6 role registry decision), [#158](https://github.com/agthumoe/solid-lamp/issues/158) (Gemini adapter env hardening). Structural target-map gaps stay under phase epics #5/#6/#8.
 
 ## Earlier records
 
@@ -111,19 +112,19 @@ These entries were current when written. The section above replaces them.
 3. Remaining Phase 2 evidence: token calibration [#90](https://github.com/agthumoe/solid-lamp/issues/90), real-model latency [#93](https://github.com/agthumoe/solid-lamp/issues/93), evaluation and safety gate [#98](https://github.com/agthumoe/solid-lamp/issues/98). Check whether [#89](https://github.com/agthumoe/solid-lamp/issues/89) can be closed.
 4. Continue weekly dependency audits and repeat them after lockfile changes.
 5. Real-vault ingest and acceptance [#99](https://github.com/agthumoe/solid-lamp/issues/99), after decisions D1 and D2.
-6. Aetherion 2.0 migration ADR, once its master plan is available.
+6. Aetherion 2.0: migration ADR 0011 and reconciliation done (#153, #156). Next on this axis — owner decision on the §6 role registry ([#157](https://github.com/agthumoe/solid-lamp/issues/157)); then Prompt 5 (OpenClaw) can begin.
 
 ## Blocked on owner
 
-| #   | Question                                                                                                                                               | Default if no answer                                       |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| 3   | Raise WSL RAM to 24 GB via `infra/windows/wslconfig.proposed`?                                                                                         | Don't touch; `deep` role stays disabled                    |
-| 4   | Confirm how Tailscale is installed before Phase 4 remote access. Docker engine/compose and the owner's `.env`/database setup passed the Phase 1 audit. | Keep services on loopback; remote access waits for Phase 4 |
-| 6   | Personal vs business/entity accounting; investment scope and data sources                                                                              | Synthetic read-only evaluation; no private ingestion       |
-| P2  | Decisions D1–D5 in the [brain spec](specs/brain.md); D2 is a separate, explicit approval to read the real vault                                        | Synthetic work only                                        |
-| V1  | Add `docs/AETHERION_V2_MASTER_PLAN.md` and accept a migration ADR                                                                                      | No 2.0 design or integration work                          |
-| V2  | Is the current host (native Linux, 30 GiB RAM) a replacement for the WSL2 machine in HARDWARE.md?                                                      | HARDWARE.md stays as written                               |
-| V3  | Antigravity CLI or Gemini CLI as the Google runtime                                                                                                    | Adapters for both                                          |
+| #   | Question                                                                                                                                                                       | Default if no answer                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| 3   | Raise WSL RAM to 24 GB via `infra/windows/wslconfig.proposed`?                                                                                                                 | Don't touch; `deep` role stays disabled                     |
+| 4   | Confirm how Tailscale is installed before Phase 4 remote access. Docker engine/compose and the owner's `.env`/database setup passed the Phase 1 audit.                         | Keep services on loopback; remote access waits for Phase 4  |
+| 6   | Personal vs business/entity accounting; investment scope and data sources                                                                                                      | Synthetic read-only evaluation; no private ingestion        |
+| P2  | Decisions D1–D5 in the [brain spec](specs/brain.md); D2 is a separate, explicit approval to read the real vault                                                                | Synthetic work only                                         |
+| V1  | Master plan added and ADR 0011 proposed (#153/#156). Live decision: adopt master-plan §6 role registry or amend §6 ([#157](https://github.com/agthumoe/solid-lamp/issues/157)) | §6 stays an open divergence; org unchanged; blocks Prompt 5 |
+| V2  | Is the current host (native Linux, 30 GiB RAM) a replacement for the WSL2 machine in HARDWARE.md?                                                                              | HARDWARE.md stays as written                                |
+| V3  | Antigravity CLI or Gemini CLI as the Google runtime                                                                                                                            | Adapters for both                                           |
 
 ## Repo map (what exists today)
 
@@ -163,6 +164,7 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 
 ## Session log
 
+- 2026-12-30 (#156) — Master-plan reconciliation (Task B). Wired the 2.0 master plan into `AGENTS.md` discovery (reaches all runtimes via import), cross-referenced it from `ARCHITECTURE.md` and `TRACKING.md`, and updated STATUS/PLAN. Filed follow-up issues #157 (§6 role registry decision) and #158 (Gemini adapter env hardening); structural gaps left under phase epics #5/#6/#8, not duplicated. Docs/tracking only. Prompt 5 (OpenClaw) not started; readiness reported.
 - 2026-12-30 (#153) — Task A migration reconciliation. Added the migration assessment and ADR 0011 mapping the master plan's Prompts 1–8 onto the repo's Phases 0–8 by evidence; Prompts 2–4 are merged with named gaps, Prompt 1 is this assessment, Prompts 5–8 unstarted. Also installed Paperclip's pinned Antigravity 1.5.19 runtime (after tightening two group-writable Aetherion dirs to 755) and verified the owner's Gemini subscription sign-in (non-paid, code company only); no live Gemini task run yet. Assessment and docs only.
 
 - 2026-12-30 (#141) — Disabled GitHub Actions, removed the required hosted status check and merged PR #149 after 27 local checks passed. Retired the two workflows in the local verification follow-up.
