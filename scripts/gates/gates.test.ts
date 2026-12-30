@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { createServer, type AddressInfo } from 'node:net';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 
 import { expandScript, pushProblems, skippedTests } from './plan.ts';
-import { runSteps, stepEnv } from './run-steps.ts';
+import { redisAnswers } from './probe.ts';
+import { runStep, runSteps, stepEnv } from './run-steps.ts';
 import { readScripts } from './scripts.ts';
 
 const HEAD = 'a'.repeat(40);
@@ -70,4 +73,70 @@ void test('hook-only git variables do not reach the steps', () => {
   } finally {
     delete process.env.GIT_DIR;
   }
+});
+
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+void test('a stuck step is cancelled with everything it started, and says so', async () => {
+  // Both processes ignore the polite signal, like a test runner that is wedged.
+  const command = "trap '' TERM; sleep 30 & echo child=$!; wait; sleep 30";
+
+  const result = await runStep({ name: 'stuck', command, timeoutMs: 300 });
+
+  assert.equal(result.ok, false);
+  assert.ok(result.ms < 10_000, `took ${result.ms} ms`);
+  assert.match(result.output, /STUCK: cancelled after 0\.3s/);
+  const child = Number(/child=(\d+)/.exec(result.output)?.[1]);
+  assert.ok(child > 0);
+  for (let tries = 0; tries < 20 && alive(child); tries += 1) await delay(50);
+  assert.equal(alive(child), false);
+});
+
+void test('a stuck step does not hold up the others', async () => {
+  const results = await runSteps(
+    [
+      { name: 'stuck', command: 'sleep 30', timeoutMs: 200 },
+      { name: 'good', command: 'exit 0' },
+    ],
+    1,
+    () => undefined,
+  );
+
+  assert.deepEqual(
+    results.map(({ name, ok }) => [name, ok]),
+    [
+      ['stuck', false],
+      ['good', true],
+    ],
+  );
+});
+
+void test('every node --test script has a time limit per test', () => {
+  for (const [name, body] of Object.entries(readScripts()))
+    for (const command of body.split(' && '))
+      if (/^node .*--test\b/.test(command)) assert.match(command, /--test-timeout=\d+/, name);
+});
+
+void test('the container probe needs an answer, not just an open port', async () => {
+  const replies = ['+PONG\r\n', ''];
+  const results: boolean[] = [];
+  for (const reply of replies) {
+    const server = createServer((socket) => {
+      socket.on('error', () => undefined);
+      if (reply !== '') socket.end(reply);
+    });
+    await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
+    const { port } = server.address() as AddressInfo;
+    results.push(await redisAnswers(`127.0.0.1:${port}`, 300));
+    server.close();
+  }
+
+  assert.deepEqual(results, [true, false]);
 });
