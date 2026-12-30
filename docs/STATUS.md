@@ -5,17 +5,18 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-12-29 (Claude Code, Paperclip control plane under #144)
+**Last updated:** 2026-12-30 (Claude Code, time limits for gates and tests under #141)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
 
 ## Now
 
-- **Paperclip control plane, [#144](https://github.com/agthumoe/solid-lamp/issues/144), branch `feat/144-paperclip-control-plane` (not pushed):** organization definitions, `pnpm paperclip:apply` and `apps/paperclip-worker` ([spec with live results](specs/paperclip-control-plane.md), [ADR 0010](adr/0010-paperclip-control-plane.md), proposed). Local and Claude Code agents and a multi-agent workflow ran on a throwaway instance. The owner's instance is installed, stopped and unclaimed.
+- **Time limits, [#141](https://github.com/agthumoe/solid-lamp/issues/141), branch `chore/141-command-time-limits` (not pushed):** stuck gate steps and tests are cancelled and reported ([limits](development/quality-gates.md#time-limits)); AGENTS.md tells agents to cancel and fix instead of waiting.
+- **Paperclip control plane, [#144](https://github.com/agthumoe/solid-lamp/issues/144), merged in PR #145:** organization definitions, `pnpm paperclip:apply` and `apps/paperclip-worker` ([spec with live results](specs/paperclip-control-plane.md), [ADR 0010](adr/0010-paperclip-control-plane.md), proposed). Local and Claude Code agents and a multi-agent workflow ran on a throwaway instance. The owner's instance is installed, stopped and unclaimed.
   - **Blocked on owner:** create the Paperclip owner account; choose how Codex signs in inside its sandbox; Google sign-in for Gemini; the 2.0 master plan for the role list.
 - **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), merged in PR #143:** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
-  - **Open:** `pnpm bench:routine` ran on 2026-12-29 (branch `chore/142-routine-benchmark`, not pushed): `qwen3.5:9b` passed all seven task types, `qwen3.5:4b` failed classification, so bindings stay. The samples are small (five per type). The router's coding-agent adapters have only run against fake processes.
+  - **Open:** `pnpm bench:routine` ran on 2026-12-29 (merged in PR #146): `qwen3.5:9b` passed all seven task types, `qwen3.5:4b` failed classification, so bindings stay. The samples are small (five per type). The router's coding-agent adapters have only run against fake processes.
 - **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, ten project skills, nine subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Merged in PR #143. Still to do: retire hosted CI and the required `compliance` check.
 - **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
 - **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
@@ -241,3 +242,4 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 
 | 2026-10-19 | Codex | All Codex module PRs #104–#106 are merged after up-to-date required CI. #107 public-package/root brain-test integration passes all 61 brain tests and full pnpm check; final delivery retains #89/#90/#98 remaining gates and Claude ownership. |
 | 2026-12-28 | Claude Code | #141: governance migration on `chore/141-governance-migration`. Local gates, portable skills and subagents, pinned pstack, MCP templates, refreshed docs. Exact results in `specs/governance-migration.md`. |
+| 2026-12-30 | Claude Code | #141: owner asked that stuck tasks and tests be cancelled and fixed. Added limits to gate steps, integration containers and every `node --test` script, a container reachability probe, and the rule in AGENTS.md. PRs #145 and #146 merged. |

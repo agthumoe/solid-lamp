@@ -20,6 +20,8 @@ Standard: [testing strategy](../../../docs/development/testing.md).
 | Integration, throwaway containers | `pnpm test:int:local` |
 | Everything the push gate runs | `pnpm verify` |
 
+Run suites with a time limit. Cancel and diagnose a stuck one; do not wait for it ([time limits](../../../docs/development/quality-gates.md#time-limits)).
+
 A skipped test is not a pass. Report skips with their reason; the push gate rejects skipped integration tests.
 
 Related: [test-first bug fixing](../tdd/SKILL.md), [test behavior](../principle-test-behavior-not-implementation/SKILL.md). Where those allow omitting a regression test, this repository still requires one, or a recorded reason.
