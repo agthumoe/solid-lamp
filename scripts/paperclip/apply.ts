@@ -76,6 +76,10 @@ const call = async <T>(method: string, path: string, schema: z.ZodType<T>, body?
   return schema.parse(JSON.parse(text));
 };
 const named = z.object({ id: z.guid(), name: z.string() });
+const savedAgent = z.object({
+  name: z.string(),
+  permissions: z.object({ canCreateAgents: z.boolean() }),
+});
 const imported = z.object({
   company: z.object({ id: z.guid() }),
   agents: z.array(
@@ -120,9 +124,20 @@ for (const { company, files } of packages) {
     });
   await allowUnpriced('company', target.id, true);
   for (const { slug, id } of result.agents) {
-    const runtime = company.agents.find((agent) => agent.slug === slug)?.runtime;
-    if (id) await allowUnpriced('agent', id, runtime === 'local');
+    if (!id) continue;
+    const agent = company.agents.find((candidate) => candidate.slug === slug);
+    await allowUnpriced('agent', id, agent?.runtime === 'local');
+    // Paperclip ignores the package here: a lead agent may hire until a person turns it off.
+    if (agent?.paperclip_role === 'ceo')
+      await call('PATCH', `/agents/${id}/permissions`, z.unknown(), {
+        canCreateAgents: false,
+        canAssignTasks: true,
+      });
   }
+  const saved = await call('GET', `/companies/${target.id}/agents`, z.array(savedAgent));
+  const canHire = saved.filter(({ permissions }) => permissions.canCreateAgents);
+  if (canHire.length > 0)
+    throw new Error(`can still hire: ${canHire.map(({ name }) => name).join(', ')}`);
   for (const schema of companySchemas())
     await call('POST', `/companies/${target.id}/schemas`, z.unknown(), schema);
   console.log(`${company.name}: ${result.agents.length} agents imported, all paused`);
