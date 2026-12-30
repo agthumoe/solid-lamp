@@ -14,6 +14,6 @@ The reviewer is not the author. In a single-agent session, say that the review w
 5. Then tests: would they fail without the change?
 6. Confirm each finding by running it or by a traced path. Drop what you cannot support.
 
-Report the most severe first: file and line, failing scenario, evidence, suggested direction. Leave out style that Prettier and ESLint own. Say what you did not check.
+Report the most severe first: file, symbol and line, failing scenario, evidence, suggested direction. Leave out style that Prettier and ESLint own. Say what you did not check.
 
 **Receiving findings:** reproduce each one before changing code, answer with evidence when you disagree, and re-run the affected checks. Never claim an independent review that did not happen.

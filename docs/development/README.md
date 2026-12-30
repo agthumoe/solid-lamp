@@ -17,7 +17,7 @@ Read AGENTS → STATUS → PLAN → this index → the relevant guide before edi
 | [Testing](testing.md)                       | Test levels, fakes, determinism, layout, commands            | Phase 1                                                   |
 | [Operations](operations.md)                 | 12 factors, logs, debugging, runbooks                        | Phase 1 baseline; Phase 8 automation                      |
 | [Delivery](delivery.md)                     | GitHub tasks, branches, reviews, definition of done          | Now                                                       |
-| [Quality gates](quality-gates.md)           | Husky hooks, `pnpm verify`, equivalence to the retired CI    | Now                                                       |
+| [Quality gates](quality-gates.md)           | Husky hooks, `pnpm verify`, equivalence to hosted CI         | Now                                                       |
 | [Agent runtimes](agent-runtimes.md)         | Adapters, subagents, data rule for cloud-backed CLIs         | Now                                                       |
 | [Worktrees](worktrees.md)                   | One writer per issue, branch and worktree                    | Now                                                       |
 | [Handoffs](handoffs.md)                     | Continuing work across agents and vendors                    | Now                                                       |

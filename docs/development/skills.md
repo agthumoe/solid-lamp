@@ -16,14 +16,16 @@ Updates need a GitHub task, new immutable upstream commit, diff/license review, 
 
 ## First-party skills
 
-Ten skills are written for this repository: architecture, implementation, testing, debugging, security, review, verification, orchestration, integration and documentation. They are listed under `firstParty` in `skills-lock.json` and are not hashed, because Git history is their provenance. `pnpm docs:check` rejects any directory in `.agents/skills` that is in neither list, and checks their frontmatter and links.
+Eleven skills are written for this repository: architecture, implementation, testing, debugging, security, review, verification, orchestration, integration, no-comments and documentation. They are listed under `firstParty` in `skills-lock.json` and are not hashed, because Git history is their provenance. `pnpm docs:check` rejects any directory in `.agents/skills` that is in neither list, and checks their frontmatter and links.
 
 ## pstack
 
 [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan, MIT. Upstream officially supports Cursor and Claude Code.
 
 - **Claude Code:** `.claude/settings.json` enables the official `pstack@cursor-plugins` plugin with the marketplace pinned to the commit in `skills-lock.json`. It loads after you trust the folder, and pinning by commit needs Claude Code 2.1.324 or later. At the pinned commit the package has no hooks or MCP servers.
-- **Codex, Antigravity and Gemini CLI:** eight self-contained skills are vendored unmodified with their license: `tdd`, `why`, and the principles for proving work, root causes, verifiable units, boundaries, subtraction and behavior tests. The rest depends on multi-model orchestration or repeats a project skill.
+- **Codex, Antigravity and Gemini CLI:** eight self-contained skills are vendored unmodified with their license: `tdd`, `why`, and the principles for proving work, root causes, verifiable units, boundaries, subtraction and behavior tests. The lead uses native delegation.
+
+Audit reference [upstream af458a9](https://github.com/cursor/plugins/tree/af458a9b16b38f5777f6961c27cd628910380dfa/pstack). Keep the existing MIT license and pin in the lock. The repository's orchestration skill covers poteto-mode, how, arena, swarm, interrogate, correct and reflect. Architecture and review cover trade-offs and blast radius. The scoped no-comments review replaces comment-sicko. Apply unslop and no-prose by trimming handoffs and turning repeated rules into tests. No external setup or model assignment is needed.
 
 Project overrides: no playbook may push, merge, babysit a PR or run unattended without the owner's authorization. Do not run `setup-pstack` for this project, since it assigns cloud models in user-level files. Where `tdd` allows leaving out a regression test, the [testing standard](testing.md) still applies. Update the plugin commit and the vendored files together.
 

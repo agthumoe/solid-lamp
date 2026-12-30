@@ -11,7 +11,7 @@ import { readSkillLock } from './lock.ts';
 const root = resolve(import.meta.dirname, '../..');
 const lock = readSkillLock(root);
 const source = (name: string) =>
-  `---\nname: ${name}\ndescription: Does one clearly described job.\n---\n\nBody "quoted".\n`;
+  `---\nname: ${name}\ndescription: Does one clearly described job.\n---\n\nRead .agents/skills/review/SKILL.md.\n`;
 
 const withCopy = (run: (copy: string) => void) => {
   const copy = mkdtempSync(join(tmpdir(), 'aetherion-governance-'));
@@ -71,4 +71,47 @@ void test('each kind of drift is reported', () => {
       assert.equal(problems.length, 1, `${name}: ${problems.join('; ')}`);
       assert.match(problems[0] ?? '', expected);
     });
+});
+
+void test('only the developer inherits editing and every role loads its project skill', () => {
+  for (const [name, skill] of Object.entries({
+    architect: 'architecture',
+    implementer: 'implementation, testing, no-comments',
+    reviewer: 'review',
+    'comment-reviewer': 'no-comments',
+    'security-reviewer': 'security',
+    verifier: 'verification',
+  })) {
+    const claude = readFileSync(join(root, '.claude/agents', name + '.md'), 'utf8');
+    assert.ok(claude.includes('skills: [' + skill + ']'), name);
+    assert.equal(/^tools:/m.test(claude), name !== 'implementer');
+    for (const required of skill.split(', ')) {
+      assert.ok(lock.firstParty.includes(required));
+      for (const path of ['.codex/agents/' + name + '.toml', '.gemini/agents/' + name + '.md']) {
+        assert.ok(
+          readFileSync(join(root, path), 'utf8').includes(
+            '.agents/skills/' + required + '/SKILL.md',
+          ),
+        );
+      }
+    }
+  }
+});
+
+void test('a missing skill reference fails and new roles default to read only', () => {
+  assert.throws(
+    () => parseAgent('new.md', source('new').replace('.agents/skills/review/SKILL.md', '')),
+    /missing project skill/,
+  );
+  const files = renderAdapters(parseAgent('new.md', source('new')));
+  assert.match(files['.claude/agents/new.md'] ?? '', /^tools: Read, Glob, Grep, Bash$/m);
+  assert.match(files['.codex/agents/new.toml'] ?? '', /do not create, edit or delete/);
+});
+
+void test('a broken secondary skill blocks adapter generation', () => {
+  withCopy((copy) => {
+    const file = join(copy, '.agents/agents/implementer.md');
+    writeFileSync(file, readFileSync(file, 'utf8') + 'Read .agents/skills/unknown/SKILL.md.');
+    assert.throws(() => governanceProblems(copy, lock), /unknown project skill unknown/);
+  });
 });

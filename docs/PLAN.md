@@ -7,6 +7,8 @@ Full requirements: [`BUILD_PROMPT.md`](BUILD_PROMPT.md).
 
 Rounds 2 and 3 are merged and integrated (#38, #40): round-2 [domain diagnostics and readiness records](workstreams/round2/README.md); round-3 [Phase 0 decision packets](workstreams/round3/README.md) for the owner. Phase 0 and Phase 1 are accepted. Specialist acquisition #31 was declined; Phase 2 real-data access and ADR 0006 remain gated as recorded below.
 
+- [x] #141 — Native lead routing, six scoped roles and skill loading checks (2026-12-30, proposed ADR 0008). Hosted transition remains pending.
+
 GitHub tasks/milestones: [TRACKING.md](TRACKING.md). Standards: [development handbook](development/README.md). Create/select a task before project edits.
 
 ---

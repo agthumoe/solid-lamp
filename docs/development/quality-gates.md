@@ -1,6 +1,6 @@
 # Local quality gates
 
-Tracking: [#141](https://github.com/agthumoe/solid-lamp/issues/141). Decision: [ADR 0008](../adr/0008-local-gates-and-portable-agents.md). These gates replace hosted CI.
+Tracking: [#141](https://github.com/agthumoe/solid-lamp/issues/141). Decision: [ADR 0008](../adr/0008-local-gates-and-portable-agents.md). These local hooks are bypassable. Hosted compliance and dependency audit workflows remain pending the approved transition. TypeScript runs directly under Node 24, with no separate build artifact.
 
 | Gate                | Runs                                                                                                                      | Typical time   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------- |
@@ -10,7 +10,7 @@ Tracking: [#141](https://github.com/agthumoe/solid-lamp/issues/141). Decision: [
 
 The push gate reads its steps from the `check` script, so a new `pnpm check` step joins it automatically. Steps run in parallel, at most four at once, and all failures are reported.
 
-## How it matches the retired hosted job
+## How it matches the hosted job
 
 | Hosted `compliance` step                                    | Local equivalent                                                                               |
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |

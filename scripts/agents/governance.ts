@@ -14,12 +14,15 @@ const names = (path: string) => (existsSync(path) ? readdirSync(path).sort() : [
 
 /** Every generated adapter file, keyed by path relative to the repository root. */
 export function expectedAdapters(root: string): Record<string, string> {
-  return Object.assign(
-    {},
-    ...names(join(root, AGENTS)).map((file) =>
-      renderAdapters(parseAgent(file, readFileSync(join(root, AGENTS, file), 'utf8'))),
-    ),
-  ) as Record<string, string>;
+  const adapters: Record<string, string> = {};
+  for (const file of names(join(root, AGENTS))) {
+    const agent = parseAgent(file, readFileSync(join(root, AGENTS, file), 'utf8'));
+    for (const skill of agent.skills)
+      if (!existsSync(join(root, SKILLS, skill, 'SKILL.md')))
+        throw new Error(file + ': unknown project skill ' + skill);
+    Object.assign(adapters, renderAdapters(agent));
+  }
+  return adapters;
 }
 
 /** Files in the adapter directories that no canonical agent generates. */

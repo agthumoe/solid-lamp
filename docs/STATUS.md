@@ -5,14 +5,14 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-12-28 (Claude Code, governance migration under #141)
+**Last updated:** 2026-12-30 (Codex, adaptive routing under #141)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
 
 ## Now
 
-- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, ten project skills, nine subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Not merged; hosted CI and the required `compliance` check stay until it is.
+- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, eleven project skills, six subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Not merged; hosted CI and the required `compliance` check stay until it is.
 - **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
 - **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
 - **Aetherion 2.0** (Paperclip, OpenClaw, n8n, external agent CLIs) is not designed. Its master plan and migration ADR are not in the repository.
@@ -95,7 +95,7 @@ These entries were current when written. The section above replaces them.
 
 ## Next (in order)
 
-1. Owner review and merge of [#141](https://github.com/agthumoe/solid-lamp/issues/141), then remove the required `compliance` check as described in the spec.
+1. Review the local routing changes and authorize publication of [#141](https://github.com/agthumoe/solid-lamp/issues/141), then compare hosted and local gates before retiring workflows and removing the required `compliance` check as described in the spec.
 2. [#94](https://github.com/agthumoe/solid-lamp/issues/94): admin command to create, gate and promote an embedding version, with selection backfill.
 3. Remaining Phase 2 evidence: token calibration [#90](https://github.com/agthumoe/solid-lamp/issues/90), real-model latency [#93](https://github.com/agthumoe/solid-lamp/issues/93), evaluation and safety gate [#98](https://github.com/agthumoe/solid-lamp/issues/98). Check whether [#89](https://github.com/agthumoe/solid-lamp/issues/89) can be closed.
 4. Fix the high and critical advisories that `pnpm run deps:audit` reports. The scheduled audit had failed since at least 2026-10-26.
@@ -152,6 +152,8 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 - **Only one benchmark at a time.** Each run calls `unloadAll()`, so concurrent runs evict each other's models and corrupt the timings. Check `pgrep -af '^node scripts/bench/models.ts'` first (an unanchored pattern also matches the shell running the check).
 
 ## Session log
+
+- 2026-12-30 (#141) — Consolidated six native roles, adaptive lead routing and scoped comment review. Verified native Claude discovery and Codex skill loading. Dependency audit still blocked by cross-spawn and body-parser advisories. No publication or CI retirement.
 
 | Date       | Agent       | Summary                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

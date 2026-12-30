@@ -2,6 +2,7 @@
 name: verifier
 description: "Independently checks a completion claim by running it. Use before a task is reported done. Must not be the agent that did the work."
 tools: Read, Glob, Grep, Bash
+skills: [verification]
 ---
 
 <!-- Generated from .agents/agents/verifier.md by pnpm agents:sync. Do not edit. -->

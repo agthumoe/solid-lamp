@@ -9,10 +9,10 @@ Sources: [ARCHITECTURE](../../../docs/ARCHITECTURE.md), [structure](../../../doc
 
 1. State the problem, the acceptance criteria and the non-goals from the issue.
 2. Trace the current flow through real files. Name the owner of each piece of state.
-3. Sketch two different shapes: types, ports, module boundaries, failure behavior. Prefer the one where callers know least.
+3. Compare alternatives only for genuine uncertainty. Describe types, ports, module boundaries, failure behavior. Prefer the one where callers know least.
 4. Check it against the hard constraints in `AGENTS.md`: local inference, approval for side effects, private binding, TypeScript, untrusted content as data.
 5. List the contract, migration, recovery and rollback impact.
-6. Write the spec from the [template](../../../docs/development/templates/spec.md). Record a non-trivial choice as an ADR with status **proposed**; only the owner accepts one.
+6. For read-only assignments return a proposal to the writer. Writers prepare the spec from the [template](../../../docs/development/templates/spec.md). Record a non-trivial choice as an ADR with status **proposed**; only the owner accepts one.
 
 Stop for the owner when the choice changes a hard constraint, a trust boundary, cost, or a phase gate.
 
