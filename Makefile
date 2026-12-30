@@ -194,3 +194,11 @@ test\:gates:
 .PHONY: agents\:sync
 agents\:sync:
 	pnpm run agents:sync $(ARGS)
+
+.PHONY: paperclip\:apply
+paperclip\:apply:
+	pnpm run paperclip:apply $(ARGS)
+
+.PHONY: test\:paperclip
+test\:paperclip:
+	pnpm run test:paperclip
