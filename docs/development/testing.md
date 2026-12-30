@@ -21,6 +21,7 @@ Status: Phase 1+ standard ([#49](https://github.com/agthumoe/solid-lamp/issues/4
 - **Arrange / act / assert** with blank lines between. Keep setup in builders (`makeApproval({ status: 'pending' })`) rather than giant fixtures.
 - **Fakes honour the contract** (Liskov): a fake store must reject a second decision, respect expiry, honour `AbortSignal` and return the same error types as the real adapter. A fake that only returns success is a bug.
 - **Deterministic:** inject `Clock` and ID generators; never `sleep`; use Vitest fake timers for time-based logic. No network.
+- **Nothing waits forever:** every `node --test` script carries `--test-timeout`, and a gate test enforces it. Close servers, sockets, timers and child processes that a test opens, and give each wait its own limit.
 - **Errors are tested:** each `Result` failure branch and each HTTP error mapping has a test.
 - **Safety cases are required** for anything touching approvals, tools or untrusted content: replay, concurrent decision, expiry, payload tampering, injected instructions in source text.
 - **Database tests** run in a fresh schema/database migrated from the full `supabase/migrations` history; each test runs in a transaction that rolls back, or truncates its tables. Never share state between tests.

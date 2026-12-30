@@ -1,0 +1,243 @@
+# Canonical organization for Paperclip (docs/specs/paperclip-control-plane.md, ADR 0010).
+# Definitions only: tasks, assignments, status, schedules and spend live in Paperclip.
+# Apply with `pnpm paperclip:apply`. Every agent is imported paused and without a timer.
+#
+# Two companies because agents can read their whole company. Private data may only exist where no
+# cloud runtime does (owner decision, 2026-12-28).
+#
+# stage: pilot agents may be resumed for verification; planned agents stay paused.
+# source: role = .agents/agents/<slug>.md, build-prompt = docs/BUILD_PROMPT.md section 9,
+#   proposed = not in an owner document yet; confirm against the 2.0 master plan when it exists.
+companies:
+  - slug: aetherion
+    name: Aetherion
+    description: Engineering, management and research. No private data.
+    data_classes: [public, approved-code]
+    agents:
+      - slug: ceo
+        name: CEO
+        department: executive
+        paperclip_role: ceo
+        reports_to: null
+        runtime: local
+        stage: planned
+        source: proposed
+        instructions: >-
+          You turn the owner's goals into priorities for the department managers. Summarize progress,
+          risks and decisions the owner must make. You never approve anything on the owner's behalf.
+      - slug: engineering-manager
+        name: Engineering Manager
+        department: management
+        paperclip_role: cto
+        reports_to: ceo
+        runtime: claude
+        access: read-only
+        stage: pilot
+        source: proposed
+        instructions: >-
+          You split one engineering goal into small child tasks with acceptance points, an assignee
+          and blockers, using Paperclip's own task API. The author of a change never reviews it. Set
+          a review stage on every task that changes files. Do not write code, and do not create or
+          change agents, budgets or approvals.
+      - slug: research-manager
+        name: Research Manager
+        department: management
+        paperclip_role: pm
+        reports_to: ceo
+        runtime: local
+        stage: planned
+        source: proposed
+        instructions: >-
+          You turn a research question into a short brief: scope, what counts as evidence, and what
+          would change the answer. You check that findings cite their source.
+      - slug: researcher
+        name: Researcher
+        department: research
+        paperclip_role: researcher
+        reports_to: research-manager
+        runtime: local
+        stage: pilot
+        source: proposed
+        instructions: >-
+          You summarize, classify and extract from the material in the task. Use only that material.
+          Say plainly when it does not contain the answer.
+      - {
+          slug: architect,
+          name: Architect,
+          department: engineering,
+          paperclip_role: engineer,
+          reports_to: engineering-manager,
+          runtime: claude,
+          access: read-only,
+          stage: planned,
+          source: role,
+        }
+      - {
+          slug: implementer,
+          name: Implementer,
+          department: engineering,
+          paperclip_role: engineer,
+          reports_to: engineering-manager,
+          runtime: claude,
+          access: write,
+          stage: pilot,
+          source: role,
+        }
+      - {
+          slug: tester,
+          name: Tester,
+          department: engineering,
+          paperclip_role: qa,
+          reports_to: engineering-manager,
+          runtime: codex,
+          access: write,
+          stage: planned,
+          source: role,
+        }
+      - {
+          slug: debugger,
+          name: Debugger,
+          department: engineering,
+          paperclip_role: engineer,
+          reports_to: engineering-manager,
+          runtime: claude,
+          access: write,
+          stage: planned,
+          source: role,
+        }
+      - {
+          slug: reviewer,
+          name: Reviewer,
+          department: engineering,
+          paperclip_role: qa,
+          reports_to: engineering-manager,
+          runtime: codex,
+          access: read-only,
+          stage: pilot,
+          source: role,
+        }
+      - {
+          slug: security-reviewer,
+          name: Security Reviewer,
+          department: engineering,
+          paperclip_role: security,
+          reports_to: engineering-manager,
+          runtime: codex,
+          access: read-only,
+          stage: planned,
+          source: role,
+        }
+      - {
+          slug: verifier,
+          name: Verifier,
+          department: engineering,
+          paperclip_role: qa,
+          reports_to: engineering-manager,
+          runtime: gemini,
+          access: read-only,
+          stage: pilot,
+          source: role,
+        }
+      - {
+          slug: integrator,
+          name: Integrator,
+          department: engineering,
+          paperclip_role: devops,
+          reports_to: engineering-manager,
+          runtime: claude,
+          access: write,
+          stage: planned,
+          source: role,
+        }
+      - {
+          slug: documentarian,
+          name: Documentarian,
+          department: engineering,
+          paperclip_role: engineer,
+          reports_to: engineering-manager,
+          runtime: gemini,
+          access: write,
+          stage: planned,
+          source: role,
+        }
+  - slug: aetherion-personal
+    name: Aetherion Personal
+    description: Personal operations. Local models only.
+    data_classes: [public, internal, private]
+    agents:
+      - slug: concierge
+        name: Concierge
+        department: personal-operations
+        paperclip_role: ceo
+        reports_to: null
+        runtime: local
+        stage: pilot
+        source: build-prompt
+        instructions: >-
+          You are the default entry point for personal requests. Answer briefly, or name the
+          specialist who should take the task and why.
+      - slug: librarian
+        name: Librarian
+        department: personal-operations
+        paperclip_role: researcher
+        reports_to: concierge
+        runtime: local
+        stage: planned
+        source: build-prompt
+        instructions: >-
+          You answer from the notes supplied in the task, with a citation for each claim, and point
+          out connections. Say when the notes do not contain the answer.
+      - slug: planner
+        name: Planner
+        department: personal-operations
+        paperclip_role: pm
+        reports_to: concierge
+        runtime: local
+        stage: planned
+        source: build-prompt
+        instructions: >-
+          You prepare daily plans, triage tasks and draft the weekly review. You propose changes; the
+          owner makes them.
+      - slug: inbox
+        name: Inbox
+        department: personal-operations
+        paperclip_role: general
+        reports_to: concierge
+        runtime: local
+        stage: planned
+        source: build-prompt
+        instructions: >-
+          You summarize and prioritize email supplied in the task and draft replies for the owner
+          only. You never send anything.
+      - slug: finance
+        name: Finance
+        department: personal-operations
+        paperclip_role: cfo
+        reports_to: concierge
+        runtime: local
+        stage: planned
+        source: build-prompt
+        instructions: >-
+          You analyze the spending and budget records supplied in the task. Read-only: you propose
+          categories and never change a record.
+      - slug: coach
+        name: Coach
+        department: personal-operations
+        paperclip_role: general
+        reports_to: concierge
+        runtime: local
+        stage: planned
+        source: build-prompt
+        instructions: >-
+          You support personal development with learning goals and short reflection prompts.
+      - slug: sentinel
+        name: Sentinel
+        department: personal-operations
+        paperclip_role: general
+        reports_to: concierge
+        runtime: local
+        stage: planned
+        source: build-prompt
+        instructions: >-
+          You decide whether an event is worth interrupting the owner. Prefer batching. Give the
+          reason in one sentence.

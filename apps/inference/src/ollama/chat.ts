@@ -22,6 +22,8 @@ export type ChatRequest = {
   readonly messages: readonly ChatMessage[];
   readonly tools?: readonly ChatTool[] | undefined;
   readonly think?: boolean | undefined; // per-request override of the role default
+  readonly format?: 'json' | Readonly<Record<string, unknown>> | undefined;
+  readonly maxTokens?: number | undefined;
 };
 
 // The adapter yields everything but `started`; the gate wiring emits that with queue time.
@@ -68,7 +70,12 @@ export const chatBody = (snapshot: GenerationSnapshot, request: ChatRequest) => 
   ...(request.tools?.length ? { tools: request.tools } : {}),
   think: request.think ?? snapshot.think,
   stream: true,
-  options: { ...snapshot.options, num_ctx: snapshot.numCtx },
+  ...(request.format === undefined ? {} : { format: request.format }),
+  options: {
+    ...snapshot.options,
+    num_ctx: snapshot.numCtx,
+    ...(request.maxTokens === undefined ? {} : { num_predict: request.maxTokens }),
+  },
 });
 
 const doneEvent = (chunk: Chunk, toolCalls: readonly NativeToolCall[]): StreamDone => ({

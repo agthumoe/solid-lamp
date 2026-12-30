@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { skippedTests } from './plan.ts';
-import { runStep, type StepResult } from './run-steps.ts';
+import { redisAnswers } from './probe.ts';
+import { onInterrupt, runStep, type StepResult } from './run-steps.ts';
 import { readScripts } from './scripts.ts';
 
 const exec = promisify(execFile);
@@ -17,22 +18,31 @@ const POSTGRES =
   'pgvector/pgvector:0.8.7-pg17@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d';
 const REDIS =
   'redis:8.8.3-alpine@sha256:0b2b77d3ea5078274795e3177cdbdada8b96316684a38911d528534ed679b5ec';
-const READY_ATTEMPTS = 120;
+const READY_MS = 60_000;
+const PROBE_MS = 5_000;
+const SUITE_MS = 180_000;
+const DOCKER_MS = 30_000;
+// The first start on a machine also downloads the image.
+const START_MS = 300_000;
 
-const docker = async (...args: string[]) => (await exec('docker', args)).stdout.trim();
+const dockerWithin = async (timeout: number, ...args: string[]) =>
+  (await exec('docker', args, { timeout, killSignal: 'SIGKILL' })).stdout.trim();
+const docker = (...args: string[]) => dockerWithin(DOCKER_MS, ...args);
 
 async function start(image: string, port: number, env: readonly string[]): Promise<string> {
   // `127.0.0.1::port` publishes on a free loopback port, so parallel worktrees do not collide.
-  return docker(
+  return dockerWithin(
+    START_MS,
     ...['run', '--detach', '--rm', '--label', 'aetherion.gate=integration'],
     ...['--publish', `127.0.0.1::${port}`, ...env.flatMap((pair) => ['--env', pair]), image],
   );
 }
 
 async function waitFor(id: string, probe: readonly string[]): Promise<void> {
-  for (let attempt = 0; attempt < READY_ATTEMPTS; attempt += 1) {
+  const deadline = performance.now() + READY_MS;
+  while (performance.now() < deadline) {
     try {
-      await docker('exec', id, ...probe);
+      await dockerWithin(PROBE_MS, 'exec', id, ...probe);
       return;
     } catch {
       await delay(500);
@@ -48,37 +58,44 @@ export async function runIntegration(): Promise<StepResult> {
   if (command === undefined) throw new Error('missing package script test:int');
   const containers: string[] = [];
   const password = randomBytes(16).toString('hex');
+  let pending: Promise<string> | undefined;
+  let interrupted = false;
+  const launch = async (image: string, port: number, env: readonly string[]) => {
+    pending = start(image, port, env);
+    const id = await pending;
+    containers.push(id);
+    pending = undefined;
+    if (interrupted) throw new Error('Integration startup interrupted');
+    return id;
+  };
   const cleanup = async () => {
     const ids = containers.splice(0);
     if (ids.length > 0) await docker('rm', '--force', '--volumes', ...ids);
   };
-  let starting = true;
-  let cancelled = false;
-  const interrupted = () => {
-    cancelled = true;
-    if (!starting) void cleanup().finally(() => process.exit(130));
-  };
-  const launch = async (image: string, port: number, env: readonly string[]) => {
-    const id = await start(image, port, env);
-    containers.push(id);
-    if (cancelled) throw new Error('Integration startup interrupted');
-    return id;
-  };
-  process.once('SIGINT', interrupted);
-  process.once('SIGTERM', interrupted);
+  const release = onInterrupt(async () => {
+    interrupted = true;
+    await pending?.catch(() => undefined);
+    await cleanup();
+  });
   try {
     const postgres = await launch(POSTGRES, 5432, [`POSTGRES_PASSWORD=${password}`]);
     const redis = await launch(REDIS, 6379, []);
-    starting = false;
+
     // Over TCP: the image's init phase listens on the Unix socket only, before the real start.
     await waitFor(postgres, ['pg_isready', '--host', '127.0.0.1', '--username', 'postgres']);
     await waitFor(redis, ['redis-cli', 'ping']);
+    const redisAddress = await docker('port', redis, '6379/tcp');
+    if (!(await redisAnswers(redisAddress, PROBE_MS)))
+      throw new Error(
+        'the containers run but do not answer from this machine; a VPN that blocks local network traffic does this',
+      );
     const result = await runStep({
       name,
       command,
+      timeoutMs: SUITE_MS,
       env: {
         AETHERION_TEST_DATABASE_URL: `postgres://postgres:${password}@${await docker('port', postgres, '5432/tcp')}/postgres`,
-        AETHERION_TEST_REDIS_URL: `redis://${await docker('port', redis, '6379/tcp')}`,
+        AETHERION_TEST_REDIS_URL: `redis://${redisAddress}`,
         AETHERION_PG_CONTAINER: postgres,
       },
     });
@@ -86,13 +103,11 @@ export async function runIntegration(): Promise<StepResult> {
     if (skipped === 0) return result;
     return { ...result, ok: false, output: `${result.output}\nskipped tests: ${skipped}` };
   } catch (error) {
-    const output = `Docker is required for integration tests: ${error instanceof Error ? error.message : String(error)}`;
+    const output = `Integration tests could not run (they need Docker): ${error instanceof Error ? error.message : String(error)}`;
     return { name, ok: false, output, ms: Math.round(performance.now() - started) };
   } finally {
-    process.off('SIGINT', interrupted);
-    process.off('SIGTERM', interrupted);
-    await cleanup();
-    if (cancelled && starting) process.exit(130);
+    if (!interrupted) await cleanup();
+    release();
   }
 }
 

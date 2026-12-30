@@ -7,6 +7,8 @@
     "@aetherion/llm": "workspace:*",
     "@aetherion/shared": "workspace:*",
     "fastify": "5.12.7",
-    "fastify-type-provider-zod": "7.0.0"
+    "fastify-type-provider-zod": "7.0.0",
+    "yaml": "2.8.4",
+    "zod": "4.6.7"
   }
 }

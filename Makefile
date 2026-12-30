@@ -167,6 +167,14 @@ evals\:domain\:check:
 deps\:audit:
 	pnpm deps:audit
 
+.PHONY: bench\:routine
+bench\:routine:
+	pnpm bench:routine
+
+.PHONY: test\:execution
+test\:execution:
+	pnpm test:execution
+
 .PHONY: verify
 verify:
 	pnpm run verify
@@ -186,3 +194,11 @@ test\:gates:
 .PHONY: agents\:sync
 agents\:sync:
 	pnpm run agents:sync $(ARGS)
+
+.PHONY: paperclip\:apply
+paperclip\:apply:
+	pnpm run paperclip:apply $(ARGS)
+
+.PHONY: test\:paperclip
+test\:paperclip:
+	pnpm run test:paperclip

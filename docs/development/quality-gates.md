@@ -34,8 +34,24 @@ test -x .husky/_/pre-push && git config core.hooksPath   # must print .husky/_
 
 The hooks need Node 24, corepack and a running Docker engine. They do not need `pnpm` on PATH, but `pnpm check` and other nested scripts do: run `corepack enable pnpm` once. If a GUI client cannot find Node, load your version manager in `~/.config/husky/init.sh`.
 
+## Time limits
+
+Nothing in the gate may wait forever. A step that reaches its limit fails with `STUCK: cancelled after …` and its last output, and every process it started is stopped. The other steps still run.
+
+| What                                   | Limit     | Set in                                                       |
+| -------------------------------------- | --------- | ------------------------------------------------------------ |
+| One gate step                          | 2 minutes | `STEP_TIMEOUT_MS` in `scripts/gates/run-steps.ts`            |
+| The integration suite                  | 3 minutes | `scripts/gates/integration.ts`                               |
+| Containers becoming ready              | 1 minute  | same                                                         |
+| Containers answering from the host     | 5 seconds | same; a VPN that blocks local traffic fails here             |
+| Starting a container (may download it) | 5 minutes | same                                                         |
+| One test                               | 1 minute  | `--test-timeout` in `package.json`; 2 minutes for `test:int` |
+
+The slowest step takes about 15 seconds, so reaching a limit means stuck, not slow. The per-test limit names the stuck test, but a test file that leaves a socket, timer or process open can keep running after it. Inside the gate the step limit ends it. When you run a suite directly, set a limit on the command yourself, for example `timeout 120 pnpm test:llm`.
+
 ## Rules
 
+- When a step is stuck, find the cause. Raise a limit only with evidence that the step was still progressing.
 - Never use `--no-verify`, `HUSKY=0`, a changed `core.hooksPath` or an edited hook to get past a failure. This applies to people and agents.
 - If a gate fails, fix the cause. If the cause is outside your task, stop and report it as a blocker.
 - Docker being unavailable fails the push gate. Start Docker; do not skip the integration tests.

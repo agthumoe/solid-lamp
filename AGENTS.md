@@ -53,6 +53,7 @@ supabase/      migrations     infra/  compose, systemd, ollama, windows docs    
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------- |
 | Install                       | `pnpm install`                                                                                             | Phase 0        |
 | Benchmark models              | `pnpm bench:models` (flags: `--only chat,router`, `--no-fallbacks`, `--no-think`, `--label x`)             | Phase 0        |
+| Benchmark routine tasks       | `pnpm bench:routine` (flags: `--candidate <catalog id>`, `--label x`; needs Ollama and the GPU lease)      | Phase 2        |
 | Template tests                | `pnpm test:templates`                                                                                      | Phase 1        |
 | Benchmark regression tests    | `pnpm test:bench`                                                                                          | Phase 0        |
 | Documentation/skill integrity | `pnpm docs:check`                                                                                          | Phase 0        |
@@ -62,6 +63,7 @@ supabase/      migrations     infra/  compose, systemd, ollama, windows docs    
 | Agent adapters                | `pnpm agents:sync` after editing `.agents/agents/` or the skill list                                       | Now            |
 | Dependency advisories         | `pnpm run deps:audit` (by hand: weekly and when the lockfile changes)                                      | Now            |
 | Dev (per process)             | `pnpm dev:inference`, `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:mcp-brain` (read `.env`)                | Now            |
+| Paperclip organization        | `pnpm paperclip:apply` (flag: `--dry-run`; needs a running, signed-in Paperclip; pauses all agents)        | Now            |
 | Doctor                        | `pnpm run doctor` (read-only; exit 1 on any failed check; pnpm's built-in `doctor` is a different command) | Now            |
 | Brain                         | `pnpm brain:ingest [--source]`, `pnpm brain:query "..."`, `pnpm brain:stats`                               | Now            |
 
@@ -93,6 +95,12 @@ Every current root script is mirrored in the `Makefile`; future scaffold scripts
 1. Work in phases (`docs/PLAN.md`). At the end of each phase run `pnpm verify`, update `docs/PLAN.md` (checkboxes + decisions log) and `docs/STATUS.md`, summarize, and **stop for the owner's go-ahead**.
 2. When something is unclear, check §17 "Open decisions" in `docs/BUILD_PROMPT.md`, use the default, and log it in `docs/PLAN.md`.
 3. **Commit incrementally.** After every prompt or set of changes, make a small, coherent commit on the task's issue branch, with the hooks on. This is a standing owner authorization (2026-12-29) for commits only; pushing, opening a PR and merging still need their own.
+4. **Never wait on something stuck** (owner rule, 2026-12-30). This covers commands, tests, services, remote checks and subagents:
+   - Before starting, know roughly how long it should take and set a time limit of about three times that. With no better estimate, use 2 minutes. Run anything longer than a minute in the background and look at its output while it runs.
+   - It is stuck when it passes its limit, or shows no new output or progress for 2 minutes. Cancel it then, with everything it started (child processes, containers). Stop only what you started.
+   - Find the cause from the last output and fix it before running it again. Do not rerun it unchanged, and raise a limit only with evidence that the work was still progressing.
+   - Do not get past it by skipping or weakening a check. If you cannot fix the cause, tell the owner what is stuck, why, and what you need.
+   - Give every new script, test and network call its own time limit ([time limits](docs/development/quality-gates.md#time-limits)).
 
 ## Parallel sessions, worktrees and subagents
 

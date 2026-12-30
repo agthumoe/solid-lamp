@@ -33,7 +33,7 @@ The developer is `implementer`. Follow dependencies, parallelize independent che
 
 Use a bounded swarm for disjoint investigations or packages, an arena of two independent proposals only for real uncertainty, or interrogation by an independent critic for high-risk assumptions. Agree criteria before comparing. Start at most three children at once, no recursive delegation. Stop when the evidence decides the question.
 
-Give each child objective, issue, allowed files, context, skill paths to read, acceptance, expected output and commands. Require results with evidence, files inspected or changed, skills used, checks and skips, risks, blockers and next action. No child may expand scope or approve actions. Supply shell-free reviewers the diff, caller context and check outputs. The lead or isolated verifier runs requested checks. Freeze contracts and reserve shared files for the lead. Each writer needs a distinct issue, branch and [worktree](../../../docs/development/worktrees.md). Serialize shared services and hold the GPU lease for live inference.
+Give each child objective, issue, allowed files, context, skill paths to read, acceptance, expected output, time limit and commands. Require results with evidence, files inspected or changed, skills used, checks and skips, risks, blockers and next action. No child may expand scope or approve actions. Supply shell-free reviewers the diff, caller context and check outputs. The lead or isolated verifier runs requested checks. Freeze contracts and reserve shared files for the lead. Each writer needs a distinct issue, branch and [worktree](../../../docs/development/worktrees.md). Serialize shared services and hold the GPU lease for live inference.
 
 ## Converge
 

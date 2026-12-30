@@ -1,0 +1,15 @@
+{
+  "name": "@aetherion/paperclip-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./task-contract": "./src/task-contract.ts"
+  },
+  "dependencies": {
+    "@aetherion/execution": "workspace:*",
+    "@aetherion/llm": "workspace:*",
+    "@aetherion/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

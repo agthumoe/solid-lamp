@@ -5,23 +5,26 @@
 > refresh _Now_, _Next_, _Blocked on owner_, and append one line to the _Session log_.
 > Long-lived facts go elsewhere: phase checklist → `PLAN.md`, hardware facts → `HARDWARE.md`, decisions → `adr/` + `PLAN.md` decisions log.
 
-**Last updated:** 2026-12-30 (Codex, delivery acceptance under #141)
+**Last updated:** 2026-12-30 (Codex, delivery under #141)
 **Phase:** 2 — Brain (Phase 1 accepted 2026-10-18; Phase 0 accepted 2026-10-15, #47)
 
 ---
 
 ## Now
 
-- [Dependency remediation](reviews/dependency-remediation.md) under #141 is local and uncommitted. Full and production audits report zero findings. Native Windows execution remains untested.
+- [Governance acceptance](reviews/governance-7584cfd.md) and [dependency remediation](reviews/dependency-remediation.md) under #141 cover native routing, interrupted startup cleanup and the audit fixes. Native Windows execution remains untested.
 
-- [Delivery acceptance](reviews/governance-7584cfd.md#delivery-acceptance--2026-12-30) on #141 exercised automatic routing in three temporary repositories and native comment review. Standard Codex sessions support delegation. Persistent Claude plugin installation remains optional. The startup interruption regression is fixed in the working tree.
-
-- [Independent #141 evaluation](reviews/governance-7584cfd.md) of `7584cfd` is uncommitted at owner request. Reviewers lost shell access in Claude and Gemini adapters. Codex inherits parent permissions. No paid cross-model trials.
-
-- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, eleven project skills, six subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Not merged; hosted CI and the required `compliance` check stay until it is.
+- **Time limits, [#141](https://github.com/agthumoe/solid-lamp/issues/141), branch `chore/141-command-time-limits`, delivered by its own PR:** stuck gate steps and tests are cancelled and reported ([limits](development/quality-gates.md#time-limits)); AGENTS.md tells agents to cancel and fix instead of waiting.
+- **Paperclip control plane, [#144](https://github.com/agthumoe/solid-lamp/issues/144), merged in PR #145:** organization definitions, `pnpm paperclip:apply` and `apps/paperclip-worker` ([spec with live results](specs/paperclip-control-plane.md), [ADR 0010](adr/0010-paperclip-control-plane.md), proposed). Local and Claude Code agents and a multi-agent workflow ran on a throwaway instance.
+  - **Codex** (branch `feat/144-codex-agent-login`): the agents' own sign-in works in the sandbox; rerun the Codex task once the account's usage limit resets.
+  - **Owner's instance (2026-12-30):** account created, sign-up turned off in its config (active after a restart), both companies imported, all 20 agents paused. Local agents run from the main checkout, which must first be updated from `main`; `AETHERION_INFERENCE_SECRET` in a future `.env` must match `~/.config/aetherion/inference.env`.
+  - **Blocked on owner:** Google sign-in for Gemini; the 2.0 master plan for the role list.
+- **Execution router, [#142](https://github.com/agthumoe/solid-lamp/issues/142), merged in PR #143:** `packages/execution` ([spec](specs/execution-router.md), [ADR 0009](adr/0009-policy-aware-execution-router.md), proposed) and client routes in `apps/inference/src/compat`. Coding agents, external APIs and downstream clients are all off. No role binding changed.
+  - **Open:** `pnpm bench:routine` ran on 2026-12-29 (merged in PR #146): `qwen3.5:9b` passed all seven task types, `qwen3.5:4b` failed classification, so bindings stay. The samples are small (five per type). The router's coding-agent adapters have only run against fake processes.
+- **Governance migration, [#141](https://github.com/agthumoe/solid-lamp/issues/141)** (branch `chore/141-governance-migration`): one governance source with adapters for four runtimes, eleven project skills, six subagent roles, pinned pstack, MCP templates, Husky gates that replace hosted CI. Spec and exact results: [governance-migration](specs/governance-migration.md). [ADR 0008](adr/0008-local-gates-and-portable-agents.md) is proposed. Merged in PR #143. Still to do: retire hosted CI and the required `compliance` check.
 - **Phase 2 code is merged** (#133–#140, 2026-10-20 to 2026-10-21): recovery gate, verified source reader, worker, revisions schema, version-bound embeddings, search and brain routes, CLIs, stdio MCP server, ingestion pipeline. ADR 0006 was accepted 2026-10-21.
 - **The brain cannot be activated yet.** No shipped command creates an embedding version or its gates, or promotes one ([#94](https://github.com/agthumoe/solid-lamp/issues/94)). A version created after ingestion also appears to get no selections for unchanged notes; confirm this with a test before fixing it.
-- **Aetherion 2.0** (Paperclip, OpenClaw, n8n, external agent CLIs) is not designed. Its master plan and migration ADR are not in the repository.
+- **Aetherion 2.0** (OpenClaw, n8n and the overall migration) is not designed. Its master plan and migration ADR are not in the repository.
 
 ## Earlier records
 
@@ -101,7 +104,7 @@ These entries were current when written. The section above replaces them.
 
 ## Next (in order)
 
-1. Review the pending validation diff before authorizing commit and publication of [#141](https://github.com/agthumoe/solid-lamp/issues/141), then compare hosted and local gates before retiring workflows and removing the required `compliance` check as described in the spec.
+1. Compare hosted and local verification for [#141](https://github.com/agthumoe/solid-lamp/issues/141), before retiring workflows and removing the required `compliance` check as described in the spec.
 2. [#94](https://github.com/agthumoe/solid-lamp/issues/94): admin command to create, gate and promote an embedding version, with selection backfill.
 3. Remaining Phase 2 evidence: token calibration [#90](https://github.com/agthumoe/solid-lamp/issues/90), real-model latency [#93](https://github.com/agthumoe/solid-lamp/issues/93), evaluation and safety gate [#98](https://github.com/agthumoe/solid-lamp/issues/98). Check whether [#89](https://github.com/agthumoe/solid-lamp/issues/89) can be closed.
 4. Continue weekly dependency audits and repeat them after lockfile changes.
@@ -116,7 +119,7 @@ These entries were current when written. The section above replaces them.
 | 4   | Confirm how Tailscale is installed before Phase 4 remote access. Docker engine/compose and the owner's `.env`/database setup passed the Phase 1 audit. | Keep services on loopback; remote access waits for Phase 4 |
 | 6   | Personal vs business/entity accounting; investment scope and data sources                                                                              | Synthetic read-only evaluation; no private ingestion       |
 | P2  | Decisions D1–D5 in the [brain spec](specs/brain.md); D2 is a separate, explicit approval to read the real vault                                        | Synthetic work only                                        |
-| G1  | Merge #141 and remove the required hosted check                                                                                                        | Hosted CI stays as it is                                   |
+| G1  | Authorize hosted check retirement separately                                                                                                           | Hosted CI stays as it is                                   |
 | V1  | Add `docs/AETHERION_V2_MASTER_PLAN.md` and accept a migration ADR                                                                                      | No 2.0 design or integration work                          |
 | V2  | Is the current host (native Linux, 30 GiB RAM) a replacement for the WSL2 machine in HARDWARE.md?                                                      | HARDWARE.md stays as written                               |
 | V3  | Antigravity CLI or Gemini CLI as the Google runtime                                                                                                    | Adapters for both                                          |
@@ -177,6 +180,7 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 | 2026-10-12 | Codex       | Validated latest changes: 7 tests and syntax checks pass; verified completed tuned v2 artifact/table metrics. Reproduced invalid embedding acceptance and skipped required target completion; recorded VALIDATION.md and pending fixes. Corrected handoff/checklist/table inconsistencies. No live inference or phase advancement.                                                                |
 | 2026-10-12 | Codex       | Fixed both validation gaps in harness v4. Required skipped targets yield incomplete/exit 1 and suppress residency probes; optional failures persist. Validated all embedding batches and robust cosine inputs. Added five regression groups: 12/12 tests plus syntax checks pass. Historical benchmark artifacts preserved; no live inference or phase advancement.                               |
 | 2026-10-12 | Claude Code | Validated Codex's v4 changes incl. live run `results-tuned-v4.json` (complete, matches v2). Confirmed num_ctx reload claim (~3.8 s). Findings in VALIDATION.md: refusal-check false negative (medium), residency doesn't gate status, duplicate flags accepted, Node 24 set without owner sign-off. No code changed.                                                                              |
+| 2026-12-29 | Claude Code | #144: Paperclip organization, apply script and local worker; live checks on a throwaway instance (local and Claude Code pass, Codex fails on sign-in, Gemini not run). #142 benchmark run on Ollama 0.40.26.                                                                                                                                                                                      |
 
 | 2026-10-13 | Codex | Issue #1 created before edits. Adopted development handbook/ADR 0003 and issue-first AGENTS; installed three pinned MIT skill references with provenance/hashes; created phase milestones/epics #2–#10 and benchmark task #11; added templates, README/CONTRIBUTING and Phase 0 CI/docs checks. Existing baseline published in `1ebefaa`; GitHub CI passed. Final handoff publication evidence is recorded in #1. Phase 0 model gate stays open. |
 
@@ -250,3 +254,5 @@ Initial baseline is published to `main` under the owner’s explicit authorizati
 
 | 2026-10-19 | Codex | All Codex module PRs #104–#106 are merged after up-to-date required CI. #107 public-package/root brain-test integration passes all 61 brain tests and full pnpm check; final delivery retains #89/#90/#98 remaining gates and Claude ownership. |
 | 2026-12-28 | Claude Code | #141: governance migration on `chore/141-governance-migration`. Local gates, portable skills and subagents, pinned pstack, MCP templates, refreshed docs. Exact results in `specs/governance-migration.md`. |
+| 2026-12-30 | Claude Code | #141: owner asked that stuck tasks and tests be cancelled and fixed. Added limits to gate steps, integration containers and every `node --test` script, a container reachability probe, and the rule in AGENTS.md. PRs #145 and #146 merged. |
+| 2026-12-30 | Claude Code | #144: owner chose a separate Codex sign-in for the Paperclip agents. Agents now use their own login, read-only in the sandbox. Sign-in works; the live Codex task stopped at the account's usage limit. |

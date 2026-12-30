@@ -1,0 +1,120 @@
+{
+  "startedAt": "2026-12-29T08:08:30.154Z",
+  "finishedAt": "2026-12-29T08:10:20.784Z",
+  "ollama": "0.40.26",
+  "numCtx": 16384,
+  "baseline": {
+    "model": "qwen3.5:9b",
+    "loadMs": 59384,
+    "p50Ms": 362,
+    "p95Ms": 1142,
+    "vramBytes": 5915866561,
+    "failures": [
+      "cls-1",
+      "rte-5",
+      "sum-5"
+    ],
+    "results": [
+      {
+        "type": "classification",
+        "passed": 4,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "prioritization",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "categorization",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "query_routing",
+        "passed": 4,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "extraction",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "summarization",
+        "passed": 4,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "synthesis",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      }
+    ]
+  },
+  "candidate": {
+    "id": "qwen-router-fast",
+    "model": "qwen3.5:4b",
+    "loadMs": 2265,
+    "p50Ms": 305,
+    "p95Ms": 701,
+    "vramBytes": 3449626294,
+    "failures": [
+      "cls-1",
+      "cls-5",
+      "rte-5",
+      "sum-5"
+    ],
+    "results": [
+      {
+        "type": "classification",
+        "passed": 3,
+        "total": 5,
+        "verdict": "failed"
+      },
+      {
+        "type": "prioritization",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "categorization",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "query_routing",
+        "passed": 4,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "extraction",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "summarization",
+        "passed": 4,
+        "total": 5,
+        "verdict": "passed"
+      },
+      {
+        "type": "synthesis",
+        "passed": 5,
+        "total": 5,
+        "verdict": "passed"
+      }
+    ]
+  }
+}
