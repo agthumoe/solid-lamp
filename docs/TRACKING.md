@@ -29,6 +29,7 @@ The owner's [2.0 master plan](AETHERION_V2_MASTER_PLAN.md) ([#154](https://githu
 - [#156](https://github.com/agthumoe/solid-lamp/issues/156): doc/tracking reconciliation and runtime discovery of the master plan; this work.
 - [#157](https://github.com/agthumoe/solid-lamp/issues/157): agent role registry (§6) vs `organization.yaml` — **owner decision pending**; blocks full Prompt-4 sign-off.
 - [#158](https://github.com/agthumoe/solid-lamp/issues/158): Gemini/Antigravity adapter env hardening (`SUBSCRIPTION_ONLY` in `render.ts`).
+- [#160](https://github.com/agthumoe/solid-lamp/issues/160): Prompt 5 — adopt external [OpenClaw](https://github.com/openclaw/openclaw) as owner-facing gateway (Telegram); design proposed ([ADR 0012](adr/0012-openclaw-conversational-gateway.md), [spec](specs/openclaw-gateway.md)). Awaiting owner approval; install + pairing gated.
 - Structural target-map gaps (`apps/web`, `apps/channels`, `packages/agents`, `config/schedules.yaml`, `config/agents`) are tracked under the phase epics #5 (Phase 3), #6 (Phase 4) and #8 (Phase 6); not duplicated here.
 
 ## Retained portfolio and domain workflow tasks

@@ -201,6 +201,8 @@ Use America/Chicago as the configurable initial timezone. Apply urgency rules, n
 
 OpenClaw is the initial conversational interface and owner-facing gateway; prepare Telegram first and other authorized channels later. n8n should submit organizational work to Paperclip, not spawn duplicate independent tasks. Use mock connectors until the owner supplies credentials and permission.
 
+> Decision (2026-12-30, [ADR 0012](adr/0012-openclaw-conversational-gateway.md), [#160](https://github.com/agthumoe/solid-lamp/issues/160)): adopt the external [OpenClaw](https://github.com/openclaw/openclaw) project as an independently managed service (not reimplemented or vendored), integrated via a thin layer, deployed as an isolated Docker Compose service. Telegram is the first channel via OpenClaw's native Bot API; WhatsApp is deferred because OpenClaw's WhatsApp channel uses Baileys (unofficial, ToS-violating, account-ban risk). See the [openclaw-gateway spec](specs/openclaw-gateway.md).
+
 ## 13. Roadmap and handoff
 
 The owner reports running prompts 1–4. Before continuing, inspect actual state and record evidence, rather than assuming all four are accepted.
