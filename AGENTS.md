@@ -24,7 +24,7 @@ Status: **development governance adopted (2026-10-13)**, extended to all runtime
 ## What this is
 
 A single-user, local-first, multi-agent AI "operating system" running on one home machine (AETHERION: Windows + WSL2 "Pengwin", RTX 3060 12 GB).
-Agents answer from one shared brain (Obsidian vault + repos embedded in local Supabase/pgvector), run on schedules, and message the owner on WhatsApp.
+Agents answer from one shared brain (Obsidian vault + repos embedded in local Supabase/pgvector), run on schedules, and message the owner over chat. The owner-facing channel is the external OpenClaw gateway over Telegram ([ADR 0012](docs/adr/0012-openclaw-conversational-gateway.md)); WhatsApp is deferred.
 Full spec: [`docs/BUILD_PROMPT.md`](docs/BUILD_PROMPT.md). Status: [`docs/PLAN.md`](docs/PLAN.md). Hardware and benchmarks: [`docs/HARDWARE.md`](docs/HARDWARE.md).
 The owner's canonical 2.0 target architecture, ownership and roadmap is [`docs/AETHERION_V2_MASTER_PLAN.md`](docs/AETHERION_V2_MASTER_PLAN.md); the [migration assessment](docs/migration-assessment.md) reconciles it with what is actually merged (phases are the build order; master-plan prompts are the migration order).
 

@@ -6,6 +6,8 @@ This document describes the target shape and the rules that keep it coherent. Wh
 
 The owner's canonical 2.0 target architecture and ownership model is [`AETHERION_V2_MASTER_PLAN.md`](AETHERION_V2_MASTER_PLAN.md) (adopted as target in [ADR 0011](adr/0011-adopt-2.0-master-plan-as-target.md)); the [migration assessment](migration-assessment.md) maps it against what is merged. This document stays the authoritative process/flow/trust-boundary view and is consistent with the master plan's ownership table; where they diverge, the divergence is tracked (currently the §6 agent roles, [#157](https://github.com/agthumoe/solid-lamp/issues/157)), not silently resolved.
 
+**Owner-facing chat (2026-12-30, [ADR 0012](adr/0012-openclaw-conversational-gateway.md), [#160](https://github.com/agthumoe/solid-lamp/issues/160)):** the owner-facing conversational channel is now the external [OpenClaw](https://github.com/openclaw/openclaw) gateway over **Telegram**, run as an isolated Docker Compose service (loopback/Tailscale only). This supersedes the planned in-repo `apps/channels` WhatsApp adapter for owner chat; WhatsApp is deferred (its OpenClaw channel uses Baileys — unofficial, ToS-violating, ban risk). The WhatsApp references below are the original Phase-1 channel design and will be reworked to Telegram/OpenClaw when `apps/channels` is next touched.
+
 ## 1. Context
 
 One owner, one home machine (AETHERION: Windows + WSL2 "Pengwin", RTX 3060 12 GB). Everything runs locally; the only remote access is the owner's own devices over Tailscale.
@@ -31,14 +33,14 @@ Hard constraints (from AGENTS): local-only inference, read-only by default with 
 
 A **modular monolith with several process entry points** (ADR 0003). Features live in one codebase; each process wires only the features it serves. Processes communicate through Postgres, Redis and two narrow HTTP contracts (public API, internal inference RPC). They never import each other's source.
 
-| Process (`apps/*`) | Responsibility                                                                                      | Listens on (loopback)            | Talks to                                 |
-| ------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------- |
-| `web`              | Next.js dashboard: chat, approvals, brain, graph, runs, settings                                    | `127.0.0.1:3000`                 | `api` only (REST + SSE)                  |
-| `api`              | Public `/api/v1` contract, auth, SSE, run orchestration (agents run in-process), approval decisions | `127.0.0.1:4000`                 | Postgres, Redis, `inference`             |
-| `inference`        | **The single LlmGate scheduling authority**: queues, priorities, residency, Ollama calls            | `127.0.0.1:4100` (internal only) | Ollama `127.0.0.1:11434`                 |
-| `worker`           | BullMQ consumers: ingestion, scheduled agent runs, outbox dispatch, notifications, backups          | health only `127.0.0.1:4400`     | Postgres, Redis, `inference`, filesystem |
-| `channels`         | WhatsApp adapter(s); allowlisted owner number only                                                  | health only `127.0.0.1:4300`     | `api` (as a client), Redis               |
-| `mcp`              | MCP servers (brain, tasks, finance, repos, email); stdio and streamable HTTP; read tools only       | `127.0.0.1:4200` (HTTP)          | `api` (as an authenticated client)       |
+| Process (`apps/*`) | Responsibility                                                                                                 | Listens on (loopback)            | Talks to                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------- |
+| `web`              | Next.js dashboard: chat, approvals, brain, graph, runs, settings                                               | `127.0.0.1:3000`                 | `api` only (REST + SSE)                  |
+| `api`              | Public `/api/v1` contract, auth, SSE, run orchestration (agents run in-process), approval decisions            | `127.0.0.1:4000`                 | Postgres, Redis, `inference`             |
+| `inference`        | **The single LlmGate scheduling authority**: queues, priorities, residency, Ollama calls                       | `127.0.0.1:4100` (internal only) | Ollama `127.0.0.1:11434`                 |
+| `worker`           | BullMQ consumers: ingestion, scheduled agent runs, outbox dispatch, notifications, backups                     | health only `127.0.0.1:4400`     | Postgres, Redis, `inference`, filesystem |
+| `channels`         | Owner chat is now the external OpenClaw gateway (Telegram, ADR 0012); the in-repo WhatsApp adapter is deferred | health only `127.0.0.1:4300`     | `api` (as a client), Redis               |
+| `mcp`              | MCP servers (brain, tasks, finance, repos, email); stdio and streamable HTTP; read tools only                  | `127.0.0.1:4200` (HTTP)          | `api` (as an authenticated client)       |
 
 Backing services: Postgres via Supabase local (`127.0.0.1:54322`, API `54321`), Redis (`127.0.0.1:6379`, Docker), Ollama (`127.0.0.1:11434`, systemd). Remote access is `tailscale serve` in front of `web` and `api` only. `inference`, Postgres, Redis and Ollama are never exposed.
 
