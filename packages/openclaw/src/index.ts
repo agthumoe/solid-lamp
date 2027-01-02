@@ -30,3 +30,9 @@ export {
   type OwnerIdentity,
 } from './gateway.ts';
 export { prefixClassifier, stableKey, type PrefixClassifierConfig } from './classify.ts';
+export {
+  createPaperclipDelegation,
+  PAPERCLIP_SCHEMA,
+  type CorrelationStore,
+  type PaperclipDelegationOptions,
+} from './paperclip.ts';
