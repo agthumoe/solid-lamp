@@ -48,7 +48,9 @@ All cross-boundary messages use validated schemas, correlation/idempotency IDs, 
 
 ## Deployment
 
-- Isolated Docker Compose profile under `infra/` (master-plan §11), pinned image/version, independent service credentials, its own volumes for OpenClaw state/credentials.
+Prepared (draft, owner-gated) in [`infra/compose.openclaw.yml`](../../infra/compose.openclaw.yml) with [`infra/openclaw/`](../../infra/openclaw/README.md); the isolated-deployment and container→MCP reach-path decision is [ADR 0013](../adr/0013-openclaw-isolated-deployment.md).
+
+- Isolated Docker Compose profile under `infra/` (master-plan §11), image pinned by digest (`ghcr.io/openclaw/openclaw:2026.12.27`, MIT), independent service credentials, its own volumes for OpenClaw state/credentials.
 - Bound to `127.0.0.1` / Tailscale only; never `0.0.0.0`; never exposed to the public internet. No host credentials mounted into the container.
 - Health/readiness, clean shutdown, and backup of OpenClaw's credential volume documented. Egress restricted to Telegram's API and Aetherion's local services.
 - Install, start, token provisioning and pairing are owner-gated actions, not run unattended.
@@ -66,7 +68,7 @@ All cross-boundary messages use validated schemas, correlation/idempotency IDs, 
 
 - Mocked for automated tests and until dependencies exist: the Telegram transport, the Paperclip bridge sink, and the approval queue. Mocks are labelled and never presented as production-ready.
 - Real where it already exists: local inference (`apps/inference`), the brain read tools, the brain MCP-over-HTTP surface (`apps/mcp` `http-main`, read-only, bearer-authenticated, private bind), and Paperclip task submission (ADR 0010).
-- Prepared but gated: the real OpenClaw container, the Telegram bot token, and pairing.
+- Prepared but gated: the isolated OpenClaw compose + config (`infra/compose.openclaw.yml`, ADR 0013), and the mocked-Telegram bridge integration tests. The Telegram bot token, pairing, and the local-provider config stay owner-gated.
 
 ## Open items
 

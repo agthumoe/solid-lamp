@@ -36,3 +36,6 @@ backups/
 
 # Generated synthetic vault (pnpm run brain:fixture-vault)
 evals/brain/vault/
+
+# OpenClaw deployment secrets (ADR 0013); the example is committed.
+infra/openclaw/openclaw.env
