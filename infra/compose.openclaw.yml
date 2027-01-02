@@ -1,0 +1,76 @@
+# OpenClaw conversational gateway — isolated deployment (ADR 0012, ADR 0013, #168).
+#
+# DRAFT / not yet live. Bringing this up is owner-gated: it needs the local-inference provider
+# configured and the Telegram bot token + pairing (ADR 0012). Do not start it unattended.
+#
+# Private only: the Control UI publishes on 127.0.0.1 and nothing else is published. Never expose
+# to 0.0.0.0 or the public internet. Secrets come from infra/openclaw/openclaw.env (git-ignored);
+# see infra/openclaw/README.md for the owner-gated bootstrap.
+#
+# Start (after the owner go-ahead):
+#   docker compose --env-file infra/openclaw/openclaw.env -f infra/compose.openclaw.yml up -d openclaw-gateway
+name: aetherion-openclaw
+
+services:
+  openclaw-gateway:
+    # OpenClaw 2026.12.27 (MIT, OpenClaw Foundation), GHCR multi-arch index digest, stable on 2027-01-02.
+    image: ghcr.io/openclaw/openclaw:2026.12.27@sha256:d79d3e568b873ffb5980f8938b0eb21cd9082bde30104c8d057a6143971e8033
+    environment:
+      OPENCLAW_GATEWAY_PORT: '18789'
+      # `lan` lets the published loopback port reach the gateway inside the container; the publish
+      # below binds 127.0.0.1 only, so it is never reachable beyond the host loopback.
+      OPENCLAW_GATEWAY_BIND: lan
+      # Read-only config: local-inference provider + the brain MCP server (infra/openclaw/openclaw.json).
+      OPENCLAW_CONFIG_PATH: /run/openclaw/openclaw.json
+      OPENCLAW_CONFIG_READONLY: '1'
+      OPENCLAW_DISABLE_BONJOUR: '1'
+      # Secrets and the MCP reach URL come from the env file; compose refuses to start without them.
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:?set OPENCLAW_GATEWAY_TOKEN in infra/openclaw/openclaw.env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?set TELEGRAM_BOT_TOKEN in infra/openclaw/openclaw.env}
+      MCP_TOKEN: ${MCP_TOKEN:?set MCP_TOKEN (the brain MCP bearer token) in infra/openclaw/openclaw.env}
+      AETHERION_MCP_URL: ${AETHERION_MCP_URL:?set AETHERION_MCP_URL to the private brain MCP endpoint}
+      TZ: ${OPENCLAW_TZ:-UTC}
+    ports:
+      - '127.0.0.1:18789:18789'
+    volumes:
+      - openclaw-state:/home/node/.openclaw
+      - openclaw-auth:/home/node/.config/openclaw
+      - ./openclaw/openclaw.json:/run/openclaw/openclaw.json:ro
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    cap_drop: [NET_RAW, NET_ADMIN]
+    security_opt: ['no-new-privileges:true']
+    init: true
+    restart: unless-stopped
+    command: ['node', 'dist/index.js', 'gateway', '--bind', 'lan', '--port', '18789']
+    healthcheck:
+      test: ['CMD', 'node', 'dist/docker-healthcheck.js']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # One-shot CLI (onboarding, `channels add`, `mcp add`); shares the gateway's network namespace so
+  # it never needs its own ports. Run it with `docker compose run --rm openclaw-cli <args>`.
+  openclaw-cli:
+    image: ghcr.io/openclaw/openclaw:2026.12.27@sha256:d79d3e568b873ffb5980f8938b0eb21cd9082bde30104c8d057a6143971e8033
+    network_mode: 'service:openclaw-gateway'
+    environment:
+      OPENCLAW_GATEWAY_PORT: '18789'
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN:?set OPENCLAW_GATEWAY_TOKEN in infra/openclaw/openclaw.env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?set TELEGRAM_BOT_TOKEN in infra/openclaw/openclaw.env}
+      MCP_TOKEN: ${MCP_TOKEN:?set MCP_TOKEN (the brain MCP bearer token) in infra/openclaw/openclaw.env}
+      AETHERION_MCP_URL: ${AETHERION_MCP_URL:?set AETHERION_MCP_URL to the private brain MCP endpoint}
+    volumes:
+      - openclaw-state:/home/node/.openclaw
+      - openclaw-auth:/home/node/.config/openclaw
+      - ./openclaw/openclaw.json:/run/openclaw/openclaw.json:ro
+    cap_drop: [NET_RAW, NET_ADMIN]
+    security_opt: ['no-new-privileges:true']
+    entrypoint: ['node', 'dist/index.js']
+    depends_on: [openclaw-gateway]
+    profiles: [cli]
+
+volumes:
+  openclaw-state:
+  openclaw-auth:
