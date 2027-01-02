@@ -1,3 +1,6 @@
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
 import { appError, err, isPrivateHttpUrl, ok, type Result } from '@aetherion/shared';
 import { z } from 'zod';
 
@@ -34,19 +37,74 @@ const commentsSchema = z.union([
 ]);
 const resultDataSchema = z.looseObject({ answer: z.string().min(1) });
 
-/** Remembers which Paperclip issue a correlation id maps to. The default is in-memory; a durable
- * store (injected) is needed to read a task's status after a restart (acceptance #7). */
-export type CorrelationStore = {
-  readonly set: (correlationId: string, issueId: string) => void;
-  readonly get: (correlationId: string) => string | undefined;
+/** One submitted task's link between the gateway's ids and the Paperclip issue. */
+export type SubmissionRecord = {
+  readonly idempotencyKey: string;
+  readonly correlationId: string;
+  readonly issueId: string;
 };
 
-const memoryStore = (): CorrelationStore => {
-  const map = new Map<string, string>();
-  return {
-    set: (correlationId, issueId) => void map.set(correlationId, issueId),
-    get: (id) => map.get(id),
+/**
+ * Remembers submitted tasks so a retry does not create a second issue and a status read can find
+ * the issue later. The default is in-memory; inject {@link createFileCorrelationStore} (or another
+ * durable store) so dedupe and status survive a process restart.
+ */
+export type CorrelationStore = {
+  readonly byKey: (idempotencyKey: string) => SubmissionRecord | undefined;
+  readonly byCorrelation: (correlationId: string) => SubmissionRecord | undefined;
+  readonly put: (record: SubmissionRecord) => void;
+};
+
+const indexRecords = (records: Iterable<SubmissionRecord>) => {
+  const keys = new Map<string, SubmissionRecord>();
+  const correlations = new Map<string, SubmissionRecord>();
+  const add = (record: SubmissionRecord) => {
+    keys.set(record.idempotencyKey, record);
+    correlations.set(record.correlationId, record);
   };
+  for (const record of records) add(record);
+  return { keys, correlations, add };
+};
+
+const storeFrom = (
+  records: Iterable<SubmissionRecord>,
+  persist?: (record: SubmissionRecord) => void,
+): CorrelationStore => {
+  const { keys, correlations, add } = indexRecords(records);
+  return {
+    byKey: (idempotencyKey) => keys.get(idempotencyKey),
+    byCorrelation: (correlationId) => correlations.get(correlationId),
+    put: (record) => {
+      add(record);
+      persist?.(record);
+    },
+  };
+};
+
+const memoryStore = (): CorrelationStore => storeFrom([]);
+
+const submissionRecordSchema = z.strictObject({
+  idempotencyKey: z.string().min(1),
+  correlationId: z.string().min(1),
+  issueId: z.string().min(1),
+});
+
+/**
+ * Durable {@link CorrelationStore} backed by an append-only JSON-lines file (no new dependency).
+ * Loads prior records on construction so dedupe and status reads survive a restart; each `put`
+ * appends one line. Meant for a single OpenClaw instance; for multi-writer durability look the
+ * issue up in Paperclip by correlation id instead.
+ */
+export const createFileCorrelationStore = (filePath: string): CorrelationStore => {
+  const loaded: SubmissionRecord[] = [];
+  if (existsSync(filePath))
+    for (const line of readFileSync(filePath, 'utf8').split('\n')) {
+      if (line.trim() === '') continue;
+      const parsed = submissionRecordSchema.safeParse(JSON.parse(line));
+      if (parsed.success) loaded.push(parsed.data);
+    }
+  else mkdirSync(dirname(filePath), { recursive: true });
+  return storeFrom(loaded, (record) => appendFileSync(filePath, `${JSON.stringify(record)}\n`));
 };
 
 export type PaperclipDelegationOptions = {
@@ -84,7 +142,7 @@ const toState = (status: string): { readonly state: TaskState; readonly reason?:
     case 'done':
       return { state: 'completed' };
     case 'cancelled':
-      return { state: 'blocked', reason: 'Task was cancelled in Paperclip.' };
+      return { state: 'cancelled', reason: 'Task was cancelled in Paperclip.' };
     default:
       // Slice the echoed status so `reason` can never exceed taskStatusSchema's max(500) and throw.
       return {
@@ -109,8 +167,6 @@ export const createPaperclipDelegation = (
   const maxRetries = options.maxRetries ?? DEFAULTS.maxRetries;
   const retryDelayMs = options.retryDelayMs ?? DEFAULTS.retryDelayMs;
   const timeoutMs = options.timeoutMs ?? DEFAULTS.timeoutMs;
-  // Client-side dedupe guard: idempotency key -> the first correlation id and its issue id.
-  const byKey = new Map<string, { readonly correlationId: string; readonly issueId: string }>();
 
   const headers = (): Record<string, string> => {
     const base: Record<string, string> = {
@@ -186,11 +242,9 @@ export const createPaperclipDelegation = (
 
   return {
     submit: async (task: DelegatedTask) => {
-      const seen = byKey.get(task.idempotencyKey);
-      if (seen !== undefined) {
-        store.set(seen.correlationId, seen.issueId);
-        return ok({ correlationId: seen.correlationId });
-      }
+      // Idempotent and restart-safe: a repeat key returns the first correlation id, no second POST.
+      const seen = store.byKey(task.idempotencyKey);
+      if (seen !== undefined) return ok({ correlationId: seen.correlationId });
       const created = await request(
         'POST',
         `/companies/${enc(options.companyId)}/issues`,
@@ -209,17 +263,18 @@ export const createPaperclipDelegation = (
         },
       );
       if (!created.ok) return created;
-      byKey.set(task.idempotencyKey, {
+      store.put({
+        idempotencyKey: task.idempotencyKey,
         correlationId: task.correlationId,
         issueId: created.value.id,
       });
-      store.set(task.correlationId, created.value.id);
       return ok({ correlationId: task.correlationId });
     },
 
     status: async (correlationId: string) => {
-      const issueId = store.get(correlationId);
-      if (issueId === undefined) return err(appError('CONFLICT', 'unknown correlation id'));
+      const record = store.byCorrelation(correlationId);
+      if (record === undefined) return err(appError('CONFLICT', 'unknown correlation id'));
+      const issueId = record.issueId;
       const read = await request('GET', `/issues/${enc(issueId)}`, issueReadSchema);
       if (!read.ok) return read;
       const mapped = toState(read.value.status);

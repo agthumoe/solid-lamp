@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import { prefixClassifier } from './classify.ts';
 import type { DelegatedTask } from './contracts.ts';
 import { handleRequest } from './gateway.ts';
-import { createPaperclipDelegation, PAPERCLIP_SCHEMA } from './paperclip.ts';
+import {
+  createFileCorrelationStore,
+  createPaperclipDelegation,
+  PAPERCLIP_SCHEMA,
+} from './paperclip.ts';
 import { createFakeChannel, createStaticLocalAnswer } from './testing/fakes.ts';
 
 const BASE = 'http://127.0.0.1:3100';
@@ -106,7 +113,7 @@ void test('status maps Paperclip states onto the bridge states', async () => {
     ['backlog', 'submitted', false],
     ['in_progress', 'in_progress', false],
     ['blocked', 'blocked', true],
-    ['cancelled', 'blocked', true],
+    ['cancelled', 'cancelled', true],
   ];
   for (const [paperclip, expected, hasReason] of cases) {
     const { fetch } = scripted([
@@ -339,4 +346,56 @@ void test('end to end: owner /task request delegates through the real adapter an
   assert.deepEqual(outcome.value.notified, ['progress', 'result']);
   const result = channel.sent.find((n) => n.kind === 'result');
   assert.equal(result?.text, 'All done.');
+});
+
+void test('a cancelled Paperclip task maps to the terminal cancelled state', async () => {
+  const { fetch } = scripted([
+    [isIssuesPost, () => json({ id: 'iss-1' }, 201)],
+    [isIssueGet('iss-1'), () => json({ status: 'cancelled' })],
+  ]);
+  const del = createPaperclipDelegation({ baseUrl: BASE, token: 't', companyId: COMPANY, fetch });
+  await del.submit(task());
+  const status = await del.status('corr-1');
+  assert.ok(status.ok && status.value.state === 'cancelled');
+  assert.match(status.value.reason ?? '', /cancelled/i);
+});
+
+void test('a durable file store survives a restart: dedupe and status both recover', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'openclaw-store-'));
+  const path = join(dir, 'correlations.jsonl');
+  try {
+    // First process: submit once.
+    const first = scripted([[isIssuesPost, () => json({ id: 'iss-42' }, 201)]]);
+    const del1 = createPaperclipDelegation({
+      baseUrl: BASE,
+      token: 't',
+      companyId: COMPANY,
+      fetch: first.fetch,
+      store: createFileCorrelationStore(path),
+    });
+    const s1 = await del1.submit(task({ correlationId: 'corr-x' }));
+    assert.ok(s1.ok && s1.value.correlationId === 'corr-x');
+
+    // Second process: a fresh adapter + fresh store reading the same file.
+    const second = scripted([
+      [isIssuesPost, () => json({ id: 'iss-should-not-happen' }, 201)],
+      [isIssueGet('iss-42'), () => json({ status: 'in_progress' })],
+    ]);
+    const del2 = createPaperclipDelegation({
+      baseUrl: BASE,
+      token: 't',
+      companyId: COMPANY,
+      fetch: second.fetch,
+      store: createFileCorrelationStore(path),
+    });
+    // Re-submitting the same message does not create a second issue (dedupe survived restart).
+    const again = await del2.submit(task({ correlationId: 'corr-y' }));
+    assert.ok(again.ok && again.value.correlationId === 'corr-x');
+    assert.equal(second.calls.filter((c) => c.method === 'POST').length, 0);
+    // And status for the original correlation id still resolves the issue after restart.
+    const status = await del2.status('corr-x');
+    assert.ok(status.ok && status.value.state === 'in_progress');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

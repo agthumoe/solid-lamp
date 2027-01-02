@@ -121,6 +121,10 @@ const notifyStatus = async (
 ): Promise<Result<void, GatewayError>> => {
   if (status.state === 'completed')
     return deliver('result', status.result ?? 'Task completed.', status.correlationId);
+  if (status.state === 'cancelled')
+    return deliver('blocked', status.reason ?? 'Task was cancelled.', status.correlationId);
+  if (status.state === 'failed')
+    return deliver('blocked', status.reason ?? 'Task failed.', status.correlationId);
   if (status.state === 'blocked') {
     const reason = status.reason ?? 'Task blocked.';
     const kind: NotificationKind = /approval/i.test(reason) ? 'approval_request' : 'blocked';

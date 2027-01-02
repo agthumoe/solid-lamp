@@ -36,8 +36,20 @@ export type DelegatedTask = z.infer<typeof delegatedTaskSchema>;
 export type RouteDecision =
   { readonly kind: 'answer' } | { readonly kind: 'delegate'; readonly task: DelegatedTask };
 
-export const TASK_STATES = ['submitted', 'in_progress', 'completed', 'blocked'] as const;
+export const TASK_STATES = [
+  'submitted',
+  'in_progress',
+  'blocked',
+  'completed',
+  'cancelled',
+  'failed',
+] as const;
 export type TaskState = (typeof TASK_STATES)[number];
+
+/** States a task never leaves. A poller stops here; it must never poll a task indefinitely. */
+export const TERMINAL_TASK_STATES = ['completed', 'cancelled', 'failed'] as const;
+export const isTerminalTaskState = (state: TaskState): boolean =>
+  (TERMINAL_TASK_STATES as readonly string[]).includes(state);
 
 export const taskStatusSchema = z.strictObject({
   correlationId: idField,

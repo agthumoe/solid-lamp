@@ -2,8 +2,10 @@ export {
   CHANNELS,
   NOTIFICATION_KINDS,
   TASK_STATES,
+  TERMINAL_TASK_STATES,
   delegatedTaskSchema,
   gatewayRequestSchema,
+  isTerminalTaskState,
   notificationSchema,
   taskStatusSchema,
   type Channel,
@@ -31,8 +33,10 @@ export {
 } from './gateway.ts';
 export { prefixClassifier, stableKey, type PrefixClassifierConfig } from './classify.ts';
 export {
+  createFileCorrelationStore,
   createPaperclipDelegation,
   PAPERCLIP_SCHEMA,
   type CorrelationStore,
   type PaperclipDelegationOptions,
+  type SubmissionRecord,
 } from './paperclip.ts';

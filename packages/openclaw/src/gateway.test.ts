@@ -146,3 +146,26 @@ void test('a channel outage surfaces as a typed error', async () => {
   assert.equal(outcome.ok, false);
   assert.equal(!outcome.ok && outcome.error.code, 'UNAVAILABLE');
 });
+
+void test('a cancelled task notifies the owner and ends (terminal)', async () => {
+  const channel = createFakeChannel();
+  const delegation = createFakeDelegation({ state: 'cancelled', reason: 'Owner cancelled it.' });
+  const outcome = await handleRequest(request('/task do the thing'), makeDeps(channel, delegation));
+  assert.equal(outcome.ok && outcome.value.decision, 'delegated');
+  assert.deepEqual(
+    channel.sent.map((n) => n.kind),
+    ['progress', 'blocked'],
+  );
+  assert.equal(channel.sent.at(-1)?.text, 'Owner cancelled it.');
+});
+
+void test('a failed task notifies the owner and ends (terminal)', async () => {
+  const channel = createFakeChannel();
+  const delegation = createFakeDelegation({ state: 'failed', reason: 'The runtime errored.' });
+  const outcome = await handleRequest(request('/task do the thing'), makeDeps(channel, delegation));
+  assert.equal(outcome.ok && outcome.value.decision, 'delegated');
+  assert.deepEqual(
+    channel.sent.map((n) => n.kind),
+    ['progress', 'blocked'],
+  );
+});
