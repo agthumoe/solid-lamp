@@ -1,0 +1,15 @@
+{
+  "name": "@aetherion/openclaw",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "dependencies": {
+    "@aetherion/execution": "workspace:*",
+    "@aetherion/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

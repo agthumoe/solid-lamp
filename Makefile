@@ -202,3 +202,7 @@ paperclip\:apply:
 .PHONY: test\:paperclip
 test\:paperclip:
 	pnpm run test:paperclip
+
+.PHONY: test\:openclaw
+test\:openclaw:
+	pnpm run test:openclaw
