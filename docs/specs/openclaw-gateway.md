@@ -26,14 +26,14 @@ OpenClaw may do ordinary conversational/assistant work that does not duplicate a
 
 ## Integration surfaces
 
-| Surface                   | Mechanism                                                                                     | Custom work                                                                                              |
-| ------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Local inference           | OpenClaw model-provider config → `apps/inference` on loopback; cloud providers disabled       | Config only                                                                                              |
-| Knowledge                 | OpenClaw native MCP client (`openclaw mcp add`, streamable-HTTP) → Aetherion brain read tools | Minimum MCP-over-HTTP surface for the brain (read-only, data-class scoped); today the brain MCP is stdio |
-| Organizational tasks      | A Paperclip bridge tool/plugin exposed to OpenClaw: submit a task, poll status, return result | The one real custom component                                                                            |
-| Notifications / approvals | OpenClaw delivers messages and approval prompts to the owner                                  | Typed contract; approval sink mocked until Aetherion's approval queue exists                             |
+| Surface                   | Mechanism                                                                                     | Custom work                                                                                                                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local inference           | OpenClaw model-provider config → `apps/inference` on loopback; cloud providers disabled       | Config only                                                                                                                                                                                    |
+| Knowledge                 | OpenClaw native MCP client (`openclaw mcp add`, streamable-HTTP) → Aetherion brain read tools | Implemented: read-only Streamable HTTP surface (`apps/mcp` `http-main`, `pnpm dev:mcp-brain-http`), bearer-authenticated, private bind; reuses the stdio server's tools. Stdio server retained |
+| Organizational tasks      | A Paperclip bridge tool/plugin exposed to OpenClaw: submit a task, poll status, return result | The one real custom component                                                                                                                                                                  |
+| Notifications / approvals | OpenClaw delivers messages and approval prompts to the owner                                  | Typed contract; approval sink mocked until Aetherion's approval queue exists                                                                                                                   |
 
-If the pinned OpenClaw accepts a stdio MCP server, the HTTP adapter is unnecessary — verify before building it.
+The pinned OpenClaw MCP client accepts both stdio and streamable-HTTP (verified against its docs). HTTP is used here because the isolated OpenClaw container reaches the brain across a private Docker network, not the host's loopback or a stdio pipe (ADR 0012); host loopback is not assumed reachable from the container. The HTTP surface binds a private address (loopback or Tailscale), requires a bearer token, and exposes only the read-only tools.
 
 ## Flow contract (request → task → notification)
 
@@ -64,13 +64,14 @@ All cross-boundary messages use validated schemas, correlation/idempotency IDs, 
 
 ## Mock-first and what is real
 
-- Mocked for automated tests and until dependencies exist: the Telegram transport, the Paperclip bridge sink, the approval queue, and (if needed) the brain MCP-over-HTTP surface. Mocks are labelled and never presented as production-ready.
-- Real where it already exists: local inference (`apps/inference`), the brain read tools, and Paperclip task submission (ADR 0010).
+- Mocked for automated tests and until dependencies exist: the Telegram transport, the Paperclip bridge sink, and the approval queue. Mocks are labelled and never presented as production-ready.
+- Real where it already exists: local inference (`apps/inference`), the brain read tools, the brain MCP-over-HTTP surface (`apps/mcp` `http-main`, read-only, bearer-authenticated, private bind), and Paperclip task submission (ADR 0010).
 - Prepared but gated: the real OpenClaw container, the Telegram bot token, and pairing.
 
 ## Open items
 
-- Re-verify at the pinned OpenClaw version: Telegram allowlist keys, MCP transport (stdio vs HTTP), local-provider config, and the supported task/webhook surface for the Paperclip bridge.
+- Re-verify at the pinned OpenClaw version: Telegram allowlist keys, local-provider config, and the supported task/webhook surface for the Paperclip bridge. MCP transport is settled: streamable-HTTP (see the integration surface above).
+- Container reachability: the brain MCP HTTP bind must be reachable from the OpenClaw container over a private Docker network without public exposure. The server validates its bind host as loopback or Tailscale; the compose increment wires the private network (and, if a bridge network is used instead of Tailscale, records the bind decision there). Host loopback is not assumed reachable from the container.
 - Aetherion's general approval queue is unbuilt (repo Phase 3); the approval contract here is the placeholder until it lands.
 - `packages/agents` orchestration is unbuilt; richer multi-step flows wait on it.
 - Pin the exact OpenClaw version and record its provenance/license before install.
