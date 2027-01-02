@@ -86,7 +86,11 @@ const toState = (status: string): { readonly state: TaskState; readonly reason?:
     case 'cancelled':
       return { state: 'blocked', reason: 'Task was cancelled in Paperclip.' };
     default:
-      return { state: 'blocked', reason: `Unrecognized Paperclip status: ${status}.` };
+      // Slice the echoed status so `reason` can never exceed taskStatusSchema's max(500) and throw.
+      return {
+        state: 'blocked',
+        reason: `Unrecognized Paperclip status: ${status.slice(0, 120)}.`,
+      };
   }
 };
 
@@ -139,10 +143,18 @@ export const createPaperclipDelegation = (
         continue;
       }
       if (response.status === 409) return err(appError('CONFLICT', 'task is held by another run'));
-      if (response.status >= 500) {
+      // 5xx and 429 (rate limit) are transient and retried; other 4xx are not.
+      if (response.status >= 500 || response.status === 429) {
         transient = appError('UNAVAILABLE', `Paperclip answered ${String(response.status)}`);
         continue;
       }
+      if (response.status === 400 || response.status === 422)
+        return err(
+          appError(
+            'VALIDATION_FAILED',
+            `Paperclip rejected the request (${String(response.status)})`,
+          ),
+        );
       if (!response.ok)
         return err(appError('FORBIDDEN', `Paperclip answered ${String(response.status)}`));
       let json: unknown;

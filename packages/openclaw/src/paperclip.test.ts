@@ -171,6 +171,45 @@ void test('done with no result block still completes with a fallback message', a
   assert.equal(status.value.result, 'Task completed.');
 });
 
+void test('an unrecognized, very long Paperclip status is handled (blocked), never thrown across the port', async () => {
+  const huge = `weird_${'x'.repeat(600)}`;
+  const { fetch } = scripted([
+    [isIssuesPost, () => json({ id: 'iss-1' }, 201)],
+    [isIssueGet('iss-1'), () => json({ status: huge })],
+  ]);
+  const del = createPaperclipDelegation({ baseUrl: BASE, token: 't', companyId: COMPANY, fetch });
+  await del.submit(task());
+  const status = await del.status('corr-1');
+  assert.ok(status.ok && status.value.state === 'blocked');
+  assert.ok((status.value.reason ?? '').length <= 500);
+});
+
+void test('a 400 is VALIDATION_FAILED and a 429 is retried as transient', async () => {
+  const bad = scripted([[isIssuesPost, () => json({ error: 'bad block' }, 400)]]);
+  const del1 = createPaperclipDelegation({
+    baseUrl: BASE,
+    token: 't',
+    companyId: COMPANY,
+    fetch: bad.fetch,
+  });
+  const r1 = await del1.submit(task());
+  assert.ok(!r1.ok && r1.error.code === 'VALIDATION_FAILED');
+  assert.equal(bad.calls.length, 1);
+
+  const limited = scripted([[isIssuesPost, () => json({ error: 'slow down' }, 429)]]);
+  const del2 = createPaperclipDelegation({
+    baseUrl: BASE,
+    token: 't',
+    companyId: COMPANY,
+    fetch: limited.fetch,
+    maxRetries: 2,
+    retryDelayMs: 0,
+  });
+  const r2 = await del2.submit(task());
+  assert.ok(!r2.ok && r2.error.code === 'UNAVAILABLE');
+  assert.equal(limited.calls.length, 3);
+});
+
 void test('status for an unknown correlation id is a CONFLICT, not a guessed issue', async () => {
   const { fetch, calls } = scripted([]);
   const del = createPaperclipDelegation({ baseUrl: BASE, token: 't', companyId: COMPANY, fetch });
