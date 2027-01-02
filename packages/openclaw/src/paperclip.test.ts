@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -395,6 +395,24 @@ void test('a durable file store survives a restart: dedupe and status both recov
     // And status for the original correlation id still resolves the issue after restart.
     const status = await del2.status('corr-x');
     assert.ok(status.ok && status.value.state === 'in_progress');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+void test('a corrupt or partial trailing line in the store is skipped, not fatal', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'openclaw-store-'));
+  const path = join(dir, 'correlations.jsonl');
+  try {
+    // A good record, then a line cut short by a crash mid-append.
+    appendFileSync(
+      path,
+      `${JSON.stringify({ idempotencyKey: 'idem-1', correlationId: 'corr-1', issueId: 'iss-1' })}\n`,
+    );
+    appendFileSync(path, '{"idempotencyKey":"idem-2","corr');
+    const store = createFileCorrelationStore(path);
+    assert.equal(store.byCorrelation('corr-1')?.issueId, 'iss-1');
+    assert.equal(store.byKey('idem-2'), undefined);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

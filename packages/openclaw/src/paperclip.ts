@@ -100,7 +100,15 @@ export const createFileCorrelationStore = (filePath: string): CorrelationStore =
   if (existsSync(filePath))
     for (const line of readFileSync(filePath, 'utf8').split('\n')) {
       if (line.trim() === '') continue;
-      const parsed = submissionRecordSchema.safeParse(JSON.parse(line));
+      // Skip a corrupt or partial line (e.g. a write cut short by a crash — the very case this
+      // store must survive) rather than throwing at startup. JSON.parse throws, so it is guarded.
+      let value: unknown;
+      try {
+        value = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      const parsed = submissionRecordSchema.safeParse(value);
       if (parsed.success) loaded.push(parsed.data);
     }
   else mkdirSync(dirname(filePath), { recursive: true });
@@ -143,6 +151,9 @@ const toState = (status: string): { readonly state: TaskState; readonly reason?:
       return { state: 'completed' };
     case 'cancelled':
       return { state: 'cancelled', reason: 'Task was cancelled in Paperclip.' };
+    // Paperclip's pinned status vocabulary has no failure value (backlog/todo/in_progress/
+    // in_review/blocked/done/cancelled), so this adapter never emits the terminal `failed` state;
+    // it is reserved for the gateway and a future poller. Re-check when the live version is pinned.
     default:
       // Slice the echoed status so `reason` can never exceed taskStatusSchema's max(500) and throw.
       return {
