@@ -64,13 +64,16 @@ All cross-boundary messages use validated schemas, correlation/idempotency IDs, 
 
 ## Mock-first and what is real
 
-- Mocked for automated tests and until dependencies exist: the Telegram transport, the Paperclip bridge sink, the approval queue, and (if needed) the brain MCP-over-HTTP surface. Mocks are labelled and never presented as production-ready.
+- Mocked for automated tests and until dependencies exist: the Telegram transport, the approval queue, and (if needed) the brain MCP-over-HTTP surface. Mocks are labelled and never presented as production-ready.
 - Real where it already exists: local inference (`apps/inference`), the brain read tools, and Paperclip task submission (ADR 0010).
+- **Paperclip delegation adapter — implemented ([#164](https://github.com/agthumoe/solid-lamp/issues/164)).** `createPaperclipDelegation` in `packages/openclaw` is the real `TaskDelegationPort`: it creates an issue (`POST /api/companies/{companyId}/issues`) carrying an `aetherion-task@1` block, polls `GET /api/issues/{issueId}`, maps Paperclip's status set onto the bridge states, and reads the `aetherion-result@1` answer from the issue comments. Bearer auth, per-request timeout, bounded retries on transient failures, client-side idempotency on the task key, and a loopback/Tailscale base-URL guard. It is a new **submission** client: the existing `apps/paperclip-worker` client only consumes (inbox/checkout/update). Unit-tested at the transport level against an injected `fetch`; **live end-to-end verification against a running Paperclip is still gated** (needs a throwaway instance and an owner/company token).
 - Prepared but gated: the real OpenClaw container, the Telegram bot token, and pairing.
 
 ## Open items
 
 - Re-verify at the pinned OpenClaw version: Telegram allowlist keys, MCP transport (stdio vs HTTP), local-provider config, and the supported task/webhook surface for the Paperclip bridge.
+- Confirm against the pinned live Paperclip (docs leave these unstated): the create-issue **response body** (the issue `id` field the adapter reads), whether `POST …/issues` honours a body-level `idempotencyKey`, and the **comments list response shape** (`GET /api/issues/{issueId}/comments`) the adapter walks for the result block. The adapter parses these defensively and the reads are unit-tested against a stub; a throwaway instance closes the gap.
+- Durable correlation: `createPaperclipDelegation` keeps the correlation-id → issue-id map in memory by default, so status reads do not survive a restart (acceptance #7). Inject a persistent `CorrelationStore` (or look the issue up in Paperclip by correlation id) before relying on recovery across restarts.
 - Aetherion's general approval queue is unbuilt (repo Phase 3); the approval contract here is the placeholder until it lands.
 - `packages/agents` orchestration is unbuilt; richer multi-step flows wait on it.
 - Pin the exact OpenClaw version and record its provenance/license before install.
