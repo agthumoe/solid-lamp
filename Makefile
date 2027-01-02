@@ -91,6 +91,10 @@ test\:worker:
 dev\:mcp-brain:
 	pnpm dev:mcp-brain
 
+.PHONY: dev\:mcp-brain-http
+dev\:mcp-brain-http:
+	pnpm dev:mcp-brain-http
+
 .PHONY: brain\:query
 brain\:query:
 	pnpm brain:query $(ARGS)
