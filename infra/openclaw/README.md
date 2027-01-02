@@ -6,13 +6,20 @@ The owner-facing conversational gateway ([ADR 0012](../../docs/adr/0012-openclaw
 
 ## Files
 
-- [`../compose.openclaw.yml`](../compose.openclaw.yml) — the hardened Compose file (digest-pinned OpenClaw `2026.12.27`, MIT; `/healthz` healthcheck; named volumes; Control UI on `127.0.0.1:18789` only).
+- [`../compose.openclaw.yml`](../compose.openclaw.yml) — the hardened Compose file (digest-pinned OpenClaw `2026.12.27`, MIT; the image's built-in healthcheck `docker-healthcheck.js`, which probes `/healthz`; `cap_drop: [ALL]`; named volumes; Control UI on `127.0.0.1:18789` only).
 - [`openclaw.json`](./openclaw.json) — read-only config: the brain MCP server over Streamable HTTP. The URL and bearer token are env-substituted (`${AETHERION_MCP_URL}`, `${MCP_TOKEN}`), never written literally.
 - [`openclaw.env.example`](./openclaw.env.example) — copy to `openclaw.env` (git-ignored) and fill in. Holds the gateway token, Telegram bot token, brain MCP bearer token, and MCP URL.
 
 ## Networking (ADR 0013 §3)
 
-The container cannot reach the host's loopback. The brain MCP (`pnpm dev:mcp-brain-http`) binds the host **Tailscale** interface (`100.x`, allowed by `isPrivateHost`); the container reaches it at `http://<host-tailnet-ip>:4010/mcp` via `AETHERION_MCP_URL`. No port is published beyond `127.0.0.1`; OpenClaw is never on a public interface. The one thing to confirm at install is that the container can route to the host tailnet IP.
+The container cannot reach the host's loopback. The brain MCP (`pnpm dev:mcp-brain-http`) binds the host's **specific Tailscale IP** (`100.x`, allowed by `isPrivateHost` — never `0.0.0.0`, never a public/LAN IP); the container reaches it at `http://<host-tailnet-ip>:4010/mcp` via `AETHERION_MCP_URL`. No port is published beyond `127.0.0.1`; OpenClaw is never on a public interface. `MCP_TOKEN` / `AETHERION_MCP_URL` must only ever point at a loopback or Tailscale address — never a public one.
+
+Restrict access at two layers (owner-applied, ADR 0013 conditions):
+
+- **Tailscale ACL:** grant only the OpenClaw device/tag access to the MCP port; do not open it to all tailnet devices.
+- **Host firewall:** allow `:4010` only on the `tailscale0` interface (and the Docker bridge subnet the OpenClaw container uses); deny it on every public/LAN interface.
+
+The bearer token stays mandatory regardless (verified: unauthorized requests get `401`). **Prerequisite:** Tailscale must be installed and joined to the tailnet on this host first — it is not yet (STATUS "Blocked on owner"). Until then the endpoint config is ready but the live container→MCP check cannot run.
 
 ## Owner-gated bootstrap (do not run unattended)
 

@@ -38,7 +38,7 @@ services:
       - ./openclaw/openclaw.json:/run/openclaw/openclaw.json:ro
     extra_hosts:
       - 'host.docker.internal:host-gateway'
-    cap_drop: [NET_RAW, NET_ADMIN]
+    cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     init: true
     restart: unless-stopped
@@ -65,7 +65,7 @@ services:
       - openclaw-state:/home/node/.openclaw
       - openclaw-auth:/home/node/.config/openclaw
       - ./openclaw/openclaw.json:/run/openclaw/openclaw.json:ro
-    cap_drop: [NET_RAW, NET_ADMIN]
+    cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
     entrypoint: ['node', 'dist/index.js']
     depends_on: [openclaw-gateway]

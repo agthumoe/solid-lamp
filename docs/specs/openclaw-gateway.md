@@ -73,7 +73,8 @@ Prepared (draft, owner-gated) in [`infra/compose.openclaw.yml`](../../infra/comp
 ## Open items
 
 - Re-verify at the pinned OpenClaw version: Telegram allowlist keys, local-provider config, and the supported task/webhook surface for the Paperclip bridge. MCP transport is settled: streamable-HTTP (see the integration surface above).
-- Container reachability: the brain MCP HTTP bind must be reachable from the OpenClaw container over a private Docker network without public exposure. The server validates its bind host as loopback or Tailscale; the compose increment wires the private network (and, if a bridge network is used instead of Tailscale, records the bind decision there). Host loopback is not assumed reachable from the container.
+- Container reachability: the brain MCP HTTP bind must be reachable from the OpenClaw container over a private network without public exposure. The server validates its bind host as loopback or Tailscale; [ADR 0013](../adr/0013-openclaw-isolated-deployment.md) settles the reach-path as the host Tailscale interface (owner-approved, with firewall + ACL conditions). Tailscale is not yet installed on the host, so the live container→MCP check is pending. Host loopback is not assumed reachable from the container.
+- Idempotency: the real Telegram→bridge adapter must derive the dedup key from the upstream Telegram identity (`update_id` / message timestamp), not a local receive clock, or a re-delivered update would submit the task twice. The mocked integration test fixes `receivedAt`, so it cannot catch a local-clock regression; verify at integration, and confirm the real Paperclip sink dedups on `idempotencyKey`.
 - Aetherion's general approval queue is unbuilt (repo Phase 3); the approval contract here is the placeholder until it lands.
 - `packages/agents` orchestration is unbuilt; richer multi-step flows wait on it.
 - Pin the exact OpenClaw version and record its provenance/license before install.

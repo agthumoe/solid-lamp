@@ -34,8 +34,21 @@ OpenClaw runs in a container. Its own image (MIT, `ghcr.io/openclaw/openclaw`, p
 - The reach-path is parameterized (`${AETHERION_MCP_URL}`), so switching to a containerized-stack design later is a config change, not a rewrite.
 - Provider configuration and the real Telegram pairing remain the gated, owner-driven steps; Prompt 5 is not complete until a real Telegram→agent→Telegram flow runs.
 
+## Reach-path conditions (owner-approved 2027-01-02)
+
+The Tailscale reach-path (§3) is approved with these conditions, recorded here and in [`infra/openclaw/README.md`](../../infra/openclaw/README.md):
+
+- Bind the brain MCP to the host's **specific Tailscale IP**, not `0.0.0.0` and not a LAN/public IP; `isPrivateHost` enforces this (verified: a `0.0.0.0` or RFC1918 bind is refused at startup).
+- Bearer authentication stays **mandatory** (verified live: no/wrong token → `401`; valid token → `200`).
+- Restrict access by **Tailscale ACL** (only the OpenClaw device/tag, not all tailnet devices) and **host firewall** (`:4010` only on `tailscale0` + the OpenClaw container's bridge subnet; denied on public/LAN interfaces).
+- Never expose the MCP to the public internet; the endpoint stays env-configured (`AETHERION_MCP_HTTP_HOST`, `AETHERION_MCP_URL`), never hardcoded.
+- No existing security policy is weakened: `isPrivateHost` is unchanged.
+
+Security hardening applied to the compose from the independent review: `cap_drop: [ALL]` on both services (they listen on `18789`, so no `NET_BIND_SERVICE` add-back is needed) with `no-new-privileges`. Recommended before go-live (not baked in, to avoid breaking the not-yet-runnable image): `read_only: true` + `tmpfs: [/tmp]` and `pids_limit`/`mem_limit`.
+
 ## Evidence still needed
 
-- Owner acceptance of the recommended reach-path (§3) over the alternatives.
-- Live verification at install: container can reach `http://<host-tailnet-ip>:4010/mcp`; OpenClaw's local-provider config at `2026.12.27`; the exact `openclaw mcp add`/`channels add` behaviour at that version.
+- **Tailscale is not installed on this host yet** (no CLI, no `tailscale0`, no `100.64/10` address; STATUS "Blocked on owner"). Installing the package and joining the tailnet (a personal-account step) is owner-gated. Until then the live container→MCP check cannot run; the config is ready.
+- Live verification once Tailscale is up: container can reach `http://<host-tailnet-ip>:4010/mcp` with the bearer, and unauthorized requests are refused from the container.
+- OpenClaw's local-provider config at `2026.12.27`; the exact `openclaw mcp add`/`channels add` behaviour at that version.
 - The brain MCP bearer token provisioned and matched on both sides, outside Git.
