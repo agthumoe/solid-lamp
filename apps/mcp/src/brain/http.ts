@@ -27,10 +27,13 @@ const notFound = (res: ServerResponse): void => {
   res.end(JSON.stringify({ error: 'not_found' }));
 };
 
-/** Constant-time bearer check. A length mismatch short-circuits (it is not itself secret). */
+/**
+ * Constant-time bearer check. The scheme is matched case-insensitively (RFC 7235); only the token
+ * itself is compared in constant time. A length mismatch short-circuits (it is not itself secret).
+ */
 const bearerOk = (header: string | undefined, token: string): boolean => {
-  const prefix = 'Bearer ';
-  if (header === undefined || !header.startsWith(prefix)) return false;
+  const prefix = 'bearer ';
+  if (header === undefined || header.slice(0, prefix.length).toLowerCase() !== prefix) return false;
   const provided = Buffer.from(header.slice(prefix.length));
   const expected = Buffer.from(token);
   return provided.length === expected.length && timingSafeEqual(provided, expected);
@@ -60,8 +63,8 @@ export const createBrainHttpServer = (deps: BrainHttpDeps): Server => {
     // Stateless: no sessionIdGenerator, so each request uses its own transport.
     const transport = new StreamableHTTPServerTransport({});
     res.on('close', () => {
-      void transport.close();
-      void server.close();
+      void transport.close().catch(() => {});
+      void server.close().catch(() => {});
     });
     // The SDK transport's optional callbacks are typed `T | undefined`, which does not match
     // `Transport`'s `?:` fields under exactOptionalPropertyTypes; it does implement Transport.
@@ -69,7 +72,7 @@ export const createBrainHttpServer = (deps: BrainHttpDeps): Server => {
     await transport.handleRequest(req, res);
   };
 
-  return createServer((req, res) => {
+  const server = createServer((req, res) => {
     handle(req, res).catch(() => {
       if (!res.headersSent) {
         res.writeHead(500, { 'content-type': 'application/json' });
@@ -77,4 +80,9 @@ export const createBrainHttpServer = (deps: BrainHttpDeps): Server => {
       } else res.end();
     });
   });
+  // Bound slow-client exposure on a long-lived listener; a brain_search tool call can take ~20s.
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
 };

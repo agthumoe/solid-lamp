@@ -21,7 +21,7 @@ const listen = (server: ReturnType<typeof createBrainHttpServer>): Promise<numbe
 
 const withServer = async (
   answer: Parameters<typeof startFakeApi>[0],
-  run: (base: string) => Promise<void>,
+  run: (base: string, api: Awaited<ReturnType<typeof startFakeApi>>) => Promise<void>,
 ) => {
   const api = await startFakeApi(answer);
   const server = createBrainHttpServer({
@@ -30,7 +30,7 @@ const withServer = async (
   });
   const port = await listen(server);
   try {
-    await run(`http://127.0.0.1:${String(port)}`);
+    await run(`http://127.0.0.1:${String(port)}`, api);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await api.close();
@@ -94,38 +94,57 @@ void test('over HTTP, a tool call returns brain data', async () => {
   );
 });
 
+const postMcp = (base: string, authorization?: string, body?: string) =>
+  fetch(`${base}${MCP_HTTP_PATH}`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      ...(authorization === undefined ? {} : { authorization }),
+    },
+    body: body ?? JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+  });
+
 void test('a request without the bearer token is refused with 401 and reaches no tool', async () => {
   await withServer(
     () => ({ body: statsBody }),
-    async (base) => {
-      const res = await fetch(`${base}${MCP_HTTP_PATH}`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json, text/event-stream',
-        },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
-      });
+    async (base, api) => {
+      const res = await postMcp(base);
       assert.equal(res.status, 401);
       assert.equal(res.headers.get('www-authenticate'), 'Bearer');
+      assert.equal(api.requests.length, 0);
     },
   );
 });
 
-void test('a wrong bearer token is refused with 401', async () => {
+void test('a wrong bearer token is refused with 401 and reaches no tool', async () => {
+  await withServer(
+    () => ({ body: statsBody }),
+    async (base, api) => {
+      const res = await postMcp(base, 'Bearer wrong');
+      assert.equal(res.status, 401);
+      assert.equal(api.requests.length, 0);
+    },
+  );
+});
+
+void test('the bearer scheme is matched case-insensitively', async () => {
   await withServer(
     () => ({ body: statsBody }),
     async (base) => {
-      const res = await fetch(`${base}${MCP_HTTP_PATH}`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json, text/event-stream',
-          authorization: 'Bearer wrong',
-        },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
-      });
-      assert.equal(res.status, 401);
+      const res = await postMcp(base, `bearer ${TOKEN}`);
+      assert.notEqual(res.status, 401);
+    },
+  );
+});
+
+void test('a malformed JSON body on an authenticated POST is a clean 4xx, not a 500 or hang', async () => {
+  await withServer(
+    () => ({ body: statsBody }),
+    async (base) => {
+      const res = await postMcp(base, `Bearer ${TOKEN}`, '{ not json');
+      assert.ok(res.status >= 400 && res.status < 500, `expected 4xx, got ${String(res.status)}`);
+      await res.text();
     },
   );
 });

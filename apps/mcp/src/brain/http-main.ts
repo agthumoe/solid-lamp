@@ -52,6 +52,11 @@ const shutdown = () => {
 process.once('SIGTERM', shutdown);
 process.once('SIGINT', shutdown);
 
+server.on('error', (error: NodeJS.ErrnoException) => {
+  logger.error({ event: 'process.listening', outcome: 'failed', errorCode: error.code });
+  process.exit(1);
+});
+
 server.listen(http.data.AETHERION_MCP_HTTP_PORT, http.data.AETHERION_MCP_HTTP_HOST, () => {
   logger.info({ event: 'process.listening', outcome: 'complete' });
 });
